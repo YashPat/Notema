@@ -7,6 +7,11 @@ authors.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[features]
+# Keychain service `de.paviro.notema.dev` in a release-profile build. Debug
+# builds use it regardless.
+dev-paths = []
+
 [dependencies]
 age.workspace = true
 ed25519-dalek.workspace = true

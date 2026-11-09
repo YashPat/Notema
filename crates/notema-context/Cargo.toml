@@ -28,6 +28,9 @@ tls-native = ["notema-http/tls-native"]
 # `FuzzyFinder` (default, ~2 MB, coarse only within a few km of a zone border)
 # to the exact polygon `DefaultFinder` (~14 MB). See src/timezone.rs.
 exact-timezone = []
+# Location-helper directory `de.paviro.notema.dev` in a release-profile build.
+# Debug builds use it regardless.
+dev-paths = []
 
 # Device location ("grab current GPS") providers, one per platform so no crate is
 # pulled in where it isn't used. See src/device_location/. macOS has no crate dep:

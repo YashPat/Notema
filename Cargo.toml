@@ -210,6 +210,10 @@ fuse = ["dep:notema-fuse"]
 # Use exact timezone boundaries for location-derived timezones (~+12 MB binary)
 # instead of the default coarse tile lookup. See notema-context/src/timezone.rs.
 exact-timezone = ["notema-context/exact-timezone"]
+# Dev data paths (`de.paviro.notema.dev`) in a release-profile build, for
+# profiling the fork without touching the installed copy. Debug builds use them
+# regardless.
+dev-paths = ["notema-context/dev-paths", "notema-encryption/dev-paths"]
 # Exposes the `bench` module (private TUI hot paths) for benches/. Dev-only.
 bench = []
 

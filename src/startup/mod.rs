@@ -118,13 +118,13 @@ fn config_path(path_override: Option<&Path>) -> AppResult<PathBuf> {
         }
         None => config::default_config_path()?,
     };
-    if config::debug_copy()
+    if config::DEV_BUILD
         && path
             .parent()
             .is_some_and(|dir| Some(dir) == config::installed_config_dir().as_deref())
     {
         bail!(
-            "notema-dev will not use the installed config directory {}",
+            "dev build will not use the installed config directory {}",
             path.parent().unwrap_or(path.as_path()).display()
         );
     }
@@ -132,9 +132,9 @@ fn config_path(path_override: Option<&Path>) -> AppResult<PathBuf> {
 }
 
 fn ensure_debug_journal_isolated(root: &Path) -> AppResult<()> {
-    if config::debug_copy() && Some(root) == config::installed_journal_root().as_deref() {
+    if config::DEV_BUILD && Some(root) == config::installed_journal_root().as_deref() {
         bail!(
-            "notema-dev will not use the installed journal root {}",
+            "dev build will not use the installed journal root {}",
             root.display()
         );
     }
@@ -171,7 +171,7 @@ fn interactive_setup(config_path: &Path) -> AppResult<(Config, JournalStore)> {
     }
 
     let mut stdout = io::stdout();
-    let default_root = if config::debug_copy() {
+    let default_root = if config::DEV_BUILD {
         config_path
             .parent()
             .map(|dir| dir.join("journals"))

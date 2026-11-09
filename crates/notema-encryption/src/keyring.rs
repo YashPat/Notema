@@ -57,14 +57,9 @@ mod platform {
     use zeroize::Zeroizing;
 
     /// The service every item is filed under. Matches the macOS config
-    /// directory's bundle identifier. The debug binary uses a separate service
-    /// so it never reads or writes the installed copy's keychain items.
+    /// directory's bundle identifier, including its `.dev` suffix in dev builds.
     fn service() -> &'static str {
-        let debug = std::env::current_exe()
-            .ok()
-            .and_then(|path| path.file_name().map(|name| name.to_os_string()))
-            .is_some_and(|name| name == "notema-dev");
-        if debug {
+        if cfg!(any(debug_assertions, feature = "dev-paths")) {
             "de.paviro.notema.dev"
         } else {
             "de.paviro.notema"
