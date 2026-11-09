@@ -366,9 +366,7 @@ impl AppModel {
     pub(crate) fn settings_activate(
         &mut self,
     ) -> Option<crate::tui::ollama_tags::OllamaTagsRequest> {
-        let Some((_, row)) = self.settings_state().and_then(|s| s.selected_row()) else {
-            return None;
-        };
+        let (_, row) = self.settings_state().and_then(|s| s.selected_row())?;
         match row {
             SettingRow::Theme => {
                 self.open_theme_picker();
@@ -400,9 +398,7 @@ impl AppModel {
         &mut self,
         dir: i16,
     ) -> Option<crate::tui::ollama_tags::OllamaTagsRequest> {
-        let Some((_, row)) = self.settings_state().and_then(|s| s.selected_row()) else {
-            return None;
-        };
+        let (_, row) = self.settings_state().and_then(|s| s.selected_row())?;
         let inheriting = row.inheriting(&self.services.config);
         match row {
             SettingRow::Theme | SettingRow::Model if dir > 0 => self.settings_activate(),

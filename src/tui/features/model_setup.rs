@@ -21,6 +21,8 @@ const DIFFERENT_SETUP: &str = "Different setup…";
 
 /// One screen in the setup stack. Index 0 is the landing screen; [`ModelScreen`]
 /// at the end of the stack is what is drawn.
+// The stack holds a few screens at most, so the unboxed text inputs cost nothing.
+#[allow(clippy::large_enum_variant)]
 pub(crate) enum ModelScreen {
     /// Local, Cloud, Other server.
     Choice,
@@ -48,7 +50,7 @@ pub(crate) enum ModelScreen {
 /// What Enter does on the highlighted row.
 enum Activation {
     Push {
-        screen: ModelScreen,
+        screen: Box<ModelScreen>,
         select: usize,
         fetch: bool,
     },
@@ -162,20 +164,20 @@ impl ModelSetupState {
         };
         match screen.row(index) {
             Some(Row::Local) => Activation::Push {
-                screen: ModelScreen::Local {
+                screen: Box::new(ModelScreen::Local {
                     names: Vec::new(),
                     saved: ollama_saved(section),
-                },
+                }),
                 select: 0,
                 fetch: true,
             },
             Some(Row::Cloud) => Activation::Push {
-                screen: ModelScreen::Providers,
+                screen: Box::new(ModelScreen::Providers),
                 select: 0,
                 fetch: false,
             },
             Some(Row::OtherServer) => Activation::Push {
-                screen: empty_fields(),
+                screen: Box::new(empty_fields()),
                 select: 0,
                 fetch: false,
             },
@@ -220,11 +222,11 @@ impl ModelSetupState {
                     0
                 };
                 Activation::Push {
-                    screen: cloud_screen(
+                    screen: Box::new(cloud_screen(
                         index,
                         section,
                         provider_index(&section.base_url) == Some(index),
-                    ),
+                    )),
                     select,
                     fetch: false,
                 }
@@ -499,7 +501,7 @@ impl ModelScreen {
 
 fn push_choice() -> Activation {
     Activation::Push {
-        screen: ModelScreen::Choice,
+        screen: Box::new(ModelScreen::Choice),
         select: 0,
         fetch: false,
     }
@@ -650,12 +652,9 @@ impl AppModel {
 
     /// Enter on the highlighted row. Pushing Local is the only arm that fetches.
     pub(crate) fn model_setup_activate(&mut self) -> Option<OllamaTagsRequest> {
-        let Some(index) = self
+        let index = self
             .model_setup_state()
-            .and_then(|state| state.selected_index())
-        else {
-            return None;
-        };
+            .and_then(|state| state.selected_index())?;
         let activation = self
             .model_setup_state()
             .map(|state| state.activation(index, &self.services.config.model))
@@ -667,7 +666,7 @@ impl AppModel {
                 fetch,
             } => {
                 if let Some(state) = self.model_setup_state_mut() {
-                    state.stack.push(screen);
+                    state.stack.push(*screen);
                     state.reset_highlight(select);
                 }
                 fetch.then(|| self.issue_tags_request())
