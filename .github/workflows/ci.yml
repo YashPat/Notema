@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 # The workflow only reads the repo; make that explicit rather than relying on
 # the repo-level default staying read-only.
@@ -27,6 +28,8 @@ env:
 jobs:
   commit-messages:
     name: Commit messages
+    # A manual run has no range of new commits to check.
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
