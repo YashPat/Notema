@@ -68,7 +68,7 @@ several values: `+` requires all of them and `|` accepts any.
 `+` binds looser, so `a+b|c` means a and (b or c):
 
 ```
-people:alice+bob; feelings:proud       both people, and proud
+people:alice+bob; feelings:proud        both people, and proud
 people:alice|bob                        either person
 after:2025-01; before:2025-06           a bounded range
 beach; people:alice                     full-text "beach" with Alice

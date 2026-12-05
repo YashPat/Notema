@@ -1,4 +1,5 @@
-//! The vocabulary of a scope: every distinct person, feeling and place in it, with the number of entries carrying each.
+//! The vocabulary of a scope: every distinct person, feeling and place in it, with the
+//! number of entries carrying each.
 //!
 //! The filter browser lists these to search by and the search box offers them to
 //! complete with, so both read one set of rows ranked one way. A

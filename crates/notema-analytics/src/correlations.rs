@@ -14,7 +14,7 @@ use notema_domain::Entry;
 
 use crate::sort_by_count_desc;
 
-/// A person or feeling with its co-occurring mood and feelings.
+/// A person or feeling, with the average mood and the feelings that appear alongside it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Correlation {
     pub name: String,

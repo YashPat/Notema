@@ -16,10 +16,10 @@ pub(crate) fn search_loaded_entries(
 ///
 /// The query matches against the entry body and its people and feelings merged
 /// into one haystack. Whitespace splits it into terms that must all match (AND).
-/// Each term is matched against whole *words* in the haystack — as an exact word, a prefix, a substring, or within a
-/// small edit distance for typos — never as a scattered subsequence, so a search
-/// only surfaces entries that actually contain the word. Matching is case- and
-/// accent-insensitive.
+/// Each term is matched against whole *words* in the haystack: as an exact word, a
+/// prefix, a substring, or within a small edit distance for typos. It is never a
+/// scattered subsequence, so a search only surfaces entries that actually contain
+/// the word. Matching is case- and accent-insensitive.
 ///
 /// Field-specific (`people:` etc.) filters stay exact and are parsed by the caller,
 /// which passes them here as `predicate`; it runs after the scope and encryption

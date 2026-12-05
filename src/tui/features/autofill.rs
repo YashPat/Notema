@@ -604,7 +604,7 @@ mod tests {
 
         assert!(app.apply_autofill_reply(AutofillResult {
             id: id.clone(),
-            assistant: Some(Ok(r#"{"feelings":[],"people":[],"mood":null}"#.to_string(),)),
+            assistant: Some(Ok(r#"{"feelings":[],"people":[],"mood":null}"#.to_string())),
         }));
 
         let entry = app.resolved_selected_entry().unwrap();

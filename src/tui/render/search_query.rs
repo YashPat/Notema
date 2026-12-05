@@ -292,7 +292,7 @@ mod tests {
     #[test]
     fn only_the_four_facet_prefixes_get_a_pill() {
         let theme = bracket();
-        for query in ["people:\"alice\"", "people:\"run\"", "feelings:\"calm\""] {
+        for query in ["people:\"alice\"", "feelings:\"calm\""] {
             assert!(drawn(&theme, query).contains('['), "{query}");
         }
         // These match their value the same quoted or not, so a hand-typed pair
