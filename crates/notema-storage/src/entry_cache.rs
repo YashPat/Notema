@@ -18,10 +18,11 @@ use std::{
     time::Instant,
 };
 
-/// Version 4 drops `activities` from the cached entry. Version 3 forced a rebuild
-/// so the load that drops entry `tags` actually opens each file. Length plus
-/// mtime, on every platform, since version 2.
-const CACHE_WIRE_VERSION: u32 = 4;
+/// Version 5 forces a rebuild so the load that drops entry `activities` opens
+/// each file. Version 4 dropped `activities` from the cached entry. Version 3
+/// forced a rebuild so the load that drops entry `tags` opens each file. Length
+/// plus mtime, on every platform, since version 2.
+const CACHE_WIRE_VERSION: u32 = 5;
 const PLAIN_CACHE_FILE: &str = "library-cache.msgpack";
 const ENCRYPTED_CACHE_FILE: &str = "library-cache.msgpack.age";
 

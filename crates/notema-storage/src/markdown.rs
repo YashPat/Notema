@@ -240,9 +240,9 @@ pub(crate) fn rewrite_front_matter(
     let known_before = toml::Value::try_from(&before).ok()?.try_into().ok()?;
     let known_after = toml::Value::try_from(&after).ok()?.try_into().ok()?;
     apply_known_diff(&mut raw, &known_before, &known_after);
-    // `tags` is no longer a known field, so the diff above would leave a key
-    // that was already on disk and the next edit would write it back.
-    drop_legacy_tags(&mut raw);
+    // Legacy keys are no longer known fields, so the diff above would leave them
+    // on disk and every later edit would write them back.
+    drop_legacy_keys(&mut raw);
 
     let front_matter = toml::to_string(&raw).ok()?;
     Some(render_raw_entry(&front_matter, body))
@@ -348,15 +348,19 @@ pub(crate) fn apply_metadata_field(fm: &mut FrontMatter, field: &MetadataField) 
     }
 }
 
-/// Delete a top-level `tags` key and `[entry].tags` without reformatting the
-/// rest of the file. `None` when there is nothing to write: no front matter,
-/// malformed TOML, an unsupported `schema_version`, or no `tags` key.
-pub(crate) fn content_without_tags(content: &str) -> Option<String> {
+/// `[entry]` keys from removed features. A load deletes them from the file.
+const LEGACY_ENTRY_KEYS: [&str; 2] = ["tags", "activities"];
+
+/// Delete a top-level `tags` key and the [`LEGACY_ENTRY_KEYS`] under `[entry]`
+/// without reformatting the rest of the file. `None` when there is nothing to
+/// write: no front matter, malformed TOML, an unsupported `schema_version`, or
+/// no legacy key.
+pub(crate) fn content_without_legacy_keys(content: &str) -> Option<String> {
     let (start, end) = front_matter_interior(content)?;
     let front_matter = &content[start..end];
     parse_front_matter(front_matter.trim_end_matches(['\r', '\n'])).ok()?;
     let mut doc: toml_edit::DocumentMut = front_matter.parse().ok()?;
-    if !remove_tags_document(&mut doc) {
+    if !remove_legacy_keys(&mut doc) {
         return None;
     }
     let mut rendered = doc.to_string();
@@ -399,30 +403,30 @@ fn front_matter_interior(content: &str) -> Option<(usize, usize)> {
     None
 }
 
-fn remove_tags_document(doc: &mut toml_edit::DocumentMut) -> bool {
+fn remove_legacy_keys(doc: &mut toml_edit::DocumentMut) -> bool {
     let mut changed = doc.remove("tags").is_some();
-    let removed_entry_tags = doc
-        .get_mut("entry")
-        .and_then(toml_edit::Item::as_table_mut)
-        .is_some_and(|table| table.remove("tags").is_some());
-    if removed_entry_tags {
-        changed = true;
-        let empty = doc
-            .get("entry")
-            .and_then(toml_edit::Item::as_table)
-            .is_some_and(toml_edit::Table::is_empty);
-        if empty {
-            doc.remove("entry");
+    if let Some(entry) = doc.get_mut("entry").and_then(toml_edit::Item::as_table_mut) {
+        let before = entry.len();
+        for key in LEGACY_ENTRY_KEYS {
+            entry.remove(key);
+        }
+        if entry.len() != before {
+            changed = true;
+            if entry.is_empty() {
+                doc.remove("entry");
+            }
         }
     }
     changed
 }
 
-fn drop_legacy_tags(raw: &mut toml::Table) {
+fn drop_legacy_keys(raw: &mut toml::Table) {
     raw.remove("tags");
     let drop_entry = match raw.get_mut("entry") {
         Some(toml::Value::Table(entry)) => {
-            entry.remove("tags");
+            for key in LEGACY_ENTRY_KEYS {
+                entry.remove(key);
+            }
             entry.is_empty()
         }
         _ => false,

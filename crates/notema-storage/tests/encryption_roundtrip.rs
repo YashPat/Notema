@@ -829,7 +829,7 @@ fn rotate_identity_replaces_the_key_and_keeps_reading() {
 }
 
 #[test]
-fn load_strips_tags_from_an_encrypted_entry_and_it_still_decrypts() {
+fn load_strips_legacy_keys_from_an_encrypted_entry_and_it_still_decrypts() {
     let dir = tempfile::tempdir().unwrap();
     let mut store = store_at(dir.path());
     store.ensure().unwrap();
@@ -840,7 +840,7 @@ fn load_strips_tags_from_an_encrypted_entry_and_it_still_decrypts() {
     store.create_journal("diary").unwrap();
     let path = create_entry(&store, "diary", "secret body");
 
-    let edited = b"+++\nschema_version = 1\n\n# kept\n[entry]\ntags = [\"secret\"]\nfeelings = [\"calm\"]\n+++\n\nsecret body\n";
+    let edited = b"+++\nschema_version = 1\n\n# kept\n[entry]\ntags = [\"secret\"]\nactivities = [\"run\"]\nfeelings = [\"calm\"]\n+++\n\nsecret body\n";
     store
         .write_store_file(&path, notema_storage::StoreFileEncoding::Encrypted, edited)
         .unwrap();
@@ -853,6 +853,7 @@ fn load_strips_tags_from_an_encrypted_entry_and_it_still_decrypts() {
         .unwrap();
     let text = String::from_utf8(plain).unwrap();
     assert!(!text.contains("tags"));
+    assert!(!text.contains("activities"));
     assert!(text.contains("# kept"));
     assert!(text.contains("feelings = [\"calm\"]"));
     assert!(text.contains("secret body"));

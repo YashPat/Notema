@@ -1364,7 +1364,31 @@ fn mood_of(path: &Path) -> Option<i8> {
 }
 
 #[test]
-fn metadata_field_edit_keeps_an_activities_key() {
+fn load_strips_an_activities_key_and_keeps_the_rest_of_the_file() {
+    let dir = tempdir().unwrap();
+    let path = write_entry_with_activities(dir.path());
+
+    let content = fs::read_to_string(&path).unwrap();
+    let stripped = crate::markdown::content_without_legacy_keys(&content).unwrap();
+
+    assert_eq!(
+        stripped,
+        content.replace(&format!("{ACTIVITIES_LINE}\n"), "")
+    );
+    assert!(crate::markdown::content_without_legacy_keys(&stripped).is_none());
+}
+
+#[test]
+fn load_drops_an_entry_table_left_empty_by_activities() {
+    let content = "+++\nschema_version = 1\n\n[entry]\nactivities = [\"run\"]\n+++\n\nBody\n";
+
+    let stripped = crate::markdown::content_without_legacy_keys(content).unwrap();
+
+    assert_eq!(stripped, "+++\nschema_version = 1\n+++\n\nBody\n");
+}
+
+#[test]
+fn metadata_field_edit_drops_an_activities_key() {
     let dir = tempdir().unwrap();
     let path = write_entry_with_activities(dir.path());
 
@@ -1376,12 +1400,12 @@ fn metadata_field_edit_keeps_an_activities_key() {
     .unwrap();
     fs::write(&path, &updated).unwrap();
 
-    assert!(updated.contains(ACTIVITIES_LINE), "{updated}");
+    assert!(!updated.contains("activities"), "{updated}");
     assert_eq!(mood_of(&path), Some(4));
 }
 
 #[test]
-fn editor_save_keeps_an_activities_key() {
+fn editor_save_drops_an_activities_key() {
     let dir = tempdir().unwrap();
     let codec = EntryCodec::plain();
     let path = write_entry_with_activities(dir.path());
@@ -1408,13 +1432,13 @@ fn editor_save_keeps_an_activities_key() {
 
     assert_eq!(saved.outcome, EditOutcome::Changed);
     let text = fs::read_to_string(&path).unwrap();
-    assert!(text.contains(ACTIVITIES_LINE), "{text}");
+    assert!(!text.contains("activities"), "{text}");
     assert!(text.ends_with("\nNew body\n"));
     assert_eq!(mood_of(&path), Some(4));
 }
 
 #[test]
-fn redate_keeps_an_activities_key() {
+fn redate_drops_an_activities_key() {
     let dir = tempdir().unwrap();
     let path = write_entry_with_activities(dir.path());
 
@@ -1427,6 +1451,6 @@ fn redate_keeps_an_activities_key() {
     .unwrap();
 
     let text = fs::read_to_string(&path).unwrap();
-    assert!(text.contains(ACTIVITIES_LINE), "{text}");
+    assert!(!text.contains("activities"), "{text}");
     assert!(text.contains("created_at = \"2026-09-30T08:00:00+00:00\""));
 }

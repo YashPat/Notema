@@ -255,7 +255,7 @@ fn read_scan_entry(
     let mut stamp = None;
     let mut warning = None;
     if let Some(keys) = keys
-        && let Some(stripped) = crate::markdown::content_without_tags(&content)
+        && let Some(stripped) = crate::markdown::content_without_legacy_keys(&content)
     {
         let write = if is_encrypted_entry_file(path) {
             super::edit::write_encrypted_entry_content(keys, path, &stripped)
