@@ -1,6 +1,6 @@
 //! The tabbed insights panel. [`draw_journal_insights`] frames the panel with the
 //! tab strip in its top border, resolves the memoized [`Analytics`] once, and
-//! dispatches to one of the four tab renderers. The tab renderers (in the
+//! dispatches to one of the three tab renderers. The tab renderers (in the
 //! sibling modules) are pure `(Rect, &Analytics) -> buffer` functions with no
 //! `AppModel` access, so they snapshot-test directly. Colour flows through
 //! [`crate::tui::theme`]; the layout adapts to whatever `Rect` it is handed

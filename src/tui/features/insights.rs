@@ -1,6 +1,6 @@
-//! Navigation state for the tabbed insights panel: which tab is showing, the
-//! whether the analytic tabs aggregate the selected journal or every journal, and the panel's
-//! scroll behavior. The aggregation itself lives in the `notema-analytics`
+//! Navigation state for the tabbed insights panel: which tab is showing,
+//! whether the analytic tabs aggregate the selected journal or every journal,
+//! and the panel's scroll behavior. The aggregation itself lives in the `notema-analytics`
 //! crate; this file is only the UI side that `insights/` renders and the
 //! event layer drives.
 
