@@ -101,9 +101,10 @@ above passes `--features bench`.
 
 Two corpus shapes, chosen per bench:
 
-- **Narrow** (`app_with_entries`) holds the vocabulary fixed — 30 tags, 20
-  people, no feelings, no locations — however large the corpus gets. `render_frame` and `search` use it, and must keep using it — changing
-  the corpus under them rebases every number recorded so far.
+- **Narrow** (`app_with_entries`) holds the vocabulary fixed (50 people, no
+  feelings, no locations) however large the corpus gets. `render_frame` and
+  `search` use it, and must keep using it. Changing the corpus under them
+  rebases every number recorded so far.
 - **Wide** (`app_with_corpus(.., BenchCorpus::Wide)`) grows the vocabulary with
   the corpus, so paths that scale with the number of *distinct* values are
   actually exercised. The filter-browser lines use it and print their row count

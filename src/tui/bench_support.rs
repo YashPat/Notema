@@ -36,8 +36,8 @@ fn metadata_kind(index: usize) -> MetadataKind {
 
 /// Which corpus shape [`app_with_corpus`] writes.
 pub enum BenchCorpus {
-    /// Fixed vocabulary — 30 tags, 20 people, no feelings, no locations —
-    /// regardless of corpus size. Exercises paths that scale with the
+    /// Fixed vocabulary — 50 people, no feelings, no locations — regardless
+    /// of corpus size. Exercises paths that scale with the
     /// *number of entries*.
     Narrow,
     /// Vocabulary that grows with the corpus, so paths that scale with the number
@@ -353,8 +353,7 @@ fn narrow_entry_text(index: usize) -> String {
         "+++\n\
          schema_version = 1\n\n\
          [entry]\n\
-         people = [\"tag-{}\", \"tag-{}\"]\n\
-         people = [\"person-{}\"]\n\
+         people = [\"tag-{}\", \"tag-{}\", \"person-{}\"]\n\
          mood = {}\n\n\
          [time]\n\
          created_at = \"2020-01-01T08:00:00+00:00\"\n\
@@ -397,8 +396,7 @@ fn wide_entry_text(index: usize, count: usize, vocabulary: &[&'static str]) -> S
         "+++\n\
          schema_version = 1\n\n\
          [entry]\n\
-         people = [\"tag-{}\", \"topic-{}\"]\n\
-         people = [\"person-{}\", \"contact-{}\"]\n\
+         people = [\"tag-{}\", \"topic-{}\", \"person-{}\", \"contact-{}\"]\n\
          feelings = [\"{}\", \"{}\"]\n\
          mood = {}\n\n\
          [location]\n\
