@@ -218,44 +218,43 @@ fn render_edited_content(
     let Some(front_matter) = front_matter else {
         return Ok(body.to_string());
     };
-    let mut parsed = match crate::markdown::parse_front_matter(front_matter) {
-        Ok(parsed) => parsed,
-        Err(error) => {
-            if !metadata_fields.is_empty() || !extra_fields.is_empty() {
-                bail!("cannot edit entry metadata until its front matter is repaired: {error}");
-            }
-            // A body-only edit can preserve malformed front matter byte-for-byte.
-            // Capture fields such as writing time cannot be updated safely here.
-            // Match the source's line ending so a CRLF file doesn't gain a lone
-            // `\r` where the reassembled `+++` delimiters meet the body.
-            let newline = if front_matter.contains("\r\n") {
-                "\r\n"
-            } else {
-                "\n"
-            };
-            let body = body.trim_start_matches(['\n', '\r']);
-            return Ok(format!(
-                "+++{newline}{front_matter}{newline}+++{newline}{newline}{body}"
-            ));
+    if let Err(error) = crate::markdown::parse_front_matter(front_matter) {
+        if !metadata_fields.is_empty() || !extra_fields.is_empty() {
+            bail!("cannot edit entry metadata until its front matter is repaired: {error}");
         }
-    };
+        // A body-only edit can preserve malformed front matter byte-for-byte.
+        // Capture fields such as writing time cannot be updated safely here.
+        // Match the source's line ending so a CRLF file doesn't gain a lone
+        // `\r` where the reassembled `+++` delimiters meet the body.
+        let newline = if front_matter.contains("\r\n") {
+            "\r\n"
+        } else {
+            "\n"
+        };
+        let body = body.trim_start_matches(['\n', '\r']);
+        return Ok(format!(
+            "+++{newline}{front_matter}{newline}+++{newline}{newline}{body}"
+        ));
+    }
 
-    for field in metadata_fields.iter().chain(extra_fields) {
-        crate::markdown::apply_metadata_field(&mut parsed, field);
-    }
-    if let Some(secs) = writing_seconds
-        && secs > 0
-    {
-        parsed.datetime.writing_seconds = Some(
-            parsed
-                .datetime
-                .writing_seconds
-                .unwrap_or(0)
-                .saturating_add(secs),
-        );
-    }
-    parsed.datetime.edited_at = Some(crate::storage::to_offset_rfc3339(&jiff::Zoned::now()));
-    Ok(crate::markdown::render_entry(&parsed, body))
+    crate::markdown::rewrite_front_matter(front_matter, body, |parsed| {
+        for field in metadata_fields.iter().chain(extra_fields) {
+            crate::markdown::apply_metadata_field(parsed, field);
+        }
+        if let Some(secs) = writing_seconds
+            && secs > 0
+        {
+            parsed.datetime.writing_seconds = Some(
+                parsed
+                    .datetime
+                    .writing_seconds
+                    .unwrap_or(0)
+                    .saturating_add(secs),
+            );
+        }
+        parsed.datetime.edited_at = Some(crate::storage::to_offset_rfc3339(&jiff::Zoned::now()));
+    })
+    .context("cannot render the entry's front matter")
 }
 
 /// Move an entry to another day, keeping its time of day and UTC offset. An
@@ -272,8 +271,7 @@ pub(crate) fn redate_entry(
     let Some(front_matter) = entry.front_matter.as_deref() else {
         bail!("entry has no front matter; its date cannot be changed");
     };
-    let mut parsed =
-        crate::markdown::parse_front_matter(front_matter).map_err(anyhow::Error::new)?;
+    let parsed = crate::markdown::parse_front_matter(front_matter).map_err(anyhow::Error::new)?;
     let Some(from) = parsed
         .datetime
         .created_at
@@ -283,11 +281,16 @@ pub(crate) fn redate_entry(
         bail!("entry has no creation date to change");
     };
     let to = from.with().date(date).build()?;
-    parsed.datetime.created_at = Some(crate::storage::to_offset_rfc3339(&to));
-    parsed.datetime.edited_at = Some(crate::storage::to_offset_rfc3339(&Zoned::now()));
+    let redated = |body: &str| {
+        crate::markdown::rewrite_front_matter(front_matter, body, |parsed| {
+            parsed.datetime.created_at = Some(crate::storage::to_offset_rfc3339(&to));
+            parsed.datetime.edited_at = Some(crate::storage::to_offset_rfc3339(&Zoned::now()));
+        })
+        .context("cannot render the entry's front matter")
+    };
 
     let Some(target) = redated_path(root, path, &from, &to).filter(|target| target != path) else {
-        codec.write_existing(path, &crate::markdown::render_entry(&parsed, &entry.body))?;
+        codec.write_existing(path, &redated(&entry.body)?)?;
         return Ok(path.to_path_buf());
     };
     let assets = entry_assets_dir(path)
@@ -314,7 +317,7 @@ pub(crate) fn redate_entry(
     if let Some(parent) = target.parent() {
         fs::create_dir_all(parent)?;
     }
-    codec.write_existing(&target, &crate::markdown::render_entry(&parsed, &body))?;
+    codec.write_existing(&target, &redated(&body)?)?;
     if let Some((source, dest)) = assets
         && let Err(error) = fs::rename(source, dest)
     {

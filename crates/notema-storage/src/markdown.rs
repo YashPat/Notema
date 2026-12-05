@@ -223,7 +223,16 @@ fn redact_inline(text: &str) -> String {
 /// Returns `None` when there is no front matter or it fails to parse.
 fn map_front_matter(content: &str, mutate: impl FnOnce(&mut FrontMatter)) -> Option<String> {
     let (front_matter, body) = split_front_matter(content);
-    let front_matter = front_matter?;
+    rewrite_front_matter(front_matter?, body, mutate)
+}
+
+/// Render `body` under `front_matter` with `mutate` applied, keeping keys this
+/// version doesn't know. Returns `None` when the front matter fails to parse.
+pub(crate) fn rewrite_front_matter(
+    front_matter: &str,
+    body: &str,
+    mutate: impl FnOnce(&mut FrontMatter),
+) -> Option<String> {
     let mut raw: toml::Table = toml::from_str(front_matter).ok()?;
     let before = parse_front_matter(front_matter).ok()?;
     let mut after = before.clone();

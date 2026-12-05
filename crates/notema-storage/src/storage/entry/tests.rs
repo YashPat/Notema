@@ -1346,3 +1346,94 @@ fn redate_entry_refuses_to_overwrite_an_entry_on_the_new_day() {
     assert!(fs::read_to_string(&path).unwrap().contains("Mine"));
     assert!(fs::read_to_string(&other).unwrap().contains("Other"));
 }
+
+const ACTIVITIES_LINE: &str = "activities = [\"cycling\", \"deep work\"]";
+
+fn write_entry_with_activities(root: &Path) -> PathBuf {
+    let path = root.join("work").join("loose.md");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(
+        &path,
+        format!(
+            "+++\nschema_version = 1\n\n[entry]\n{ACTIVITIES_LINE}\nmood = 2\n\n[time]\ncreated_at = \"2026-10-17T08:00:00Z\"\n+++\n\nBody\n"
+        ),
+    )
+    .unwrap();
+    path
+}
+
+fn mood_of(path: &Path) -> Option<i8> {
+    let text = fs::read_to_string(path).unwrap();
+    let front_matter = crate::markdown::split_front_matter(&text).0.unwrap();
+    crate::markdown::front_matter_fields(front_matter)
+        .metadata
+        .mood
+}
+
+#[test]
+fn metadata_field_edit_keeps_an_activities_key() {
+    let dir = tempdir().unwrap();
+    let path = write_entry_with_activities(dir.path());
+
+    let content = fs::read_to_string(&path).unwrap();
+    let updated = crate::markdown::with_metadata_fields(
+        &content,
+        &[notema_domain::MetadataField::Mood(Some(4))],
+    )
+    .unwrap();
+    fs::write(&path, &updated).unwrap();
+
+    assert!(updated.contains(ACTIVITIES_LINE), "{updated}");
+    assert_eq!(mood_of(&path), Some(4));
+}
+
+#[test]
+fn editor_save_keeps_an_activities_key() {
+    let dir = tempdir().unwrap();
+    let codec = EntryCodec::plain();
+    let path = write_entry_with_activities(dir.path());
+    let original = read_entry("work", &path, None).unwrap().metadata_bundle();
+    let metadata = Metadata {
+        mood: Some(4),
+        ..original.clone()
+    };
+
+    let saved = save_entry_edit(
+        &codec,
+        &path,
+        EntryEdit {
+            body: "New body\n",
+            metadata: &metadata,
+            original_metadata: &original,
+            writing_seconds: None,
+            remove_if_empty: true,
+            extra_fields: &[],
+        },
+        EntryAssetOptions::default(),
+    )
+    .unwrap();
+
+    assert_eq!(saved.outcome, EditOutcome::Changed);
+    let text = fs::read_to_string(&path).unwrap();
+    assert!(text.contains(ACTIVITIES_LINE), "{text}");
+    assert!(text.ends_with("\nNew body\n"));
+    assert_eq!(mood_of(&path), Some(4));
+}
+
+#[test]
+fn redate_keeps_an_activities_key() {
+    let dir = tempdir().unwrap();
+    let path = write_entry_with_activities(dir.path());
+
+    redate_entry(
+        &EntryCodec::plain(),
+        dir.path(),
+        &path,
+        jiff::civil::date(2026, 9, 30),
+    )
+    .unwrap();
+
+    let text = fs::read_to_string(&path).unwrap();
+    assert!(text.contains(ACTIVITIES_LINE), "{text}");
+    assert!(text.contains("created_at = \"2026-09-30T08:00:00+00:00\""));
+}
