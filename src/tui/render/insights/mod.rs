@@ -8,7 +8,6 @@
 
 mod cadence;
 mod correlate;
-mod drivers;
 mod feelings;
 mod overview;
 mod widgets;
@@ -83,31 +82,19 @@ pub(crate) fn draw_journal_insights(
         block
     };
     // A dimmed footnote in the bottom-left names the data the analytic tabs show: their
-    // scope, plus the rolling window on tabs that respond to one. The separator carries
-    // the tab-strip's separator colour, matching the top border. Overview skips it — its
-    // top card already names the scope.
+    // scope. Overview skips it — its top card already names the scope.
     if tab != InsightsTab::Overview {
         // The leading pad is unstyled so it doesn't lay a `DIM` cell under the
         // focus stripe's bottom row (ratatui accumulates cell modifiers, so a
         // dim space beneath the stripe would dim its final `┃`).
-        let mut footnote = vec![
+        let footnote = vec![
             Span::raw(" "),
             Span::styled(
                 app.nav.insights_scope.label().to_string(),
                 active_theme.muted(),
             ),
+            Span::styled(" ", active_theme.muted()),
         ];
-        if tab.uses_timeframe() {
-            footnote.push(Span::styled(
-                format!(" {} ", active_theme.glyphs().tab_separator),
-                active_theme.tab_separator(),
-            ));
-            footnote.push(Span::styled(
-                app.nav.insights_timeframe.label(),
-                active_theme.muted(),
-            ));
-        }
-        footnote.push(Span::styled(" ", active_theme.muted()));
         block = block.title_bottom(Line::from(footnote).left_aligned());
     }
     let content = block.inner(area);
@@ -160,30 +147,10 @@ pub(crate) fn draw_journal_insights(
                 feelings::draw(active_theme, frame, content, &analytics, scroll)
             })
         }
-        InsightsTab::Drivers => {
-            // Merge people/activities/tags for the selected window into one
-            // lift/drain ranking; the Rc is dropped before the `&mut app` call.
-            let rows = app
-                .cached_windowed_correlations()
-                .map(|correlations| drivers::rows(&correlations))
-                .unwrap_or_default();
-            // The trailing column is the feelings that ride with each driver.
-            draw_scrollable(active_theme, frame, area, app, geometry, |frame, scroll| {
-                correlate::draw(
-                    active_theme,
-                    frame,
-                    content,
-                    &rows,
-                    "No drivers yet",
-                    "Feelings",
-                    scroll,
-                )
-            });
-        }
     }
 }
 
-/// Render a scrollable list tab (Feelings, Drivers) via `draw`, threading the
+/// Render a scrollable list tab (Feelings) via `draw`, threading the
 /// panel's shared scroll offset through it, then draw the scrollbar and record its
 /// geometry on the outer `panel` border so a mouse drag can map back to an offset.
 fn draw_scrollable(

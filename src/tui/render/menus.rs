@@ -157,7 +157,7 @@ const HELP_SECTIONS: [(&str, &[(&str, &str)]); 6] = [
             ("ctrl+g", "Metadata menu"),
         ],
     ),
-    ("Insights", &[("g", "Scope"), ("w", "Timeframe")]),
+    ("Insights", &[("g", "Scope")]),
     (
         "General",
         &[

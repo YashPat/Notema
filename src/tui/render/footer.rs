@@ -72,7 +72,6 @@ pub(crate) enum HintId {
     ThemePickerScope,
     Help,
     InsightsScope,
-    InsightsTimeframe,
     ExpandInsights,
     CloseInsights,
     EditorSave,
@@ -501,9 +500,6 @@ fn browse_footer_line(app: &AppModel) -> HintLine {
         }
         Focus::Insights => {
             let mut hints = vec![Hint::new("scope", "g", HintId::InsightsScope)];
-            if app.nav.insights_tab.uses_timeframe() {
-                hints.push(Hint::new("timeframe", "w", HintId::InsightsTimeframe));
-            }
             if app.nav.insights_fullscreen {
                 hints.push(Hint::new("close", "enter/esc", HintId::CloseInsights));
             } else {

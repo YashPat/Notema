@@ -1,5 +1,5 @@
-//! The insights panel: its tab strip, and the overview, feelings, drivers and
-//! writing bodies.
+//! The insights panel: its tab strip, and the overview, feelings and writing
+//! bodies.
 
 use super::*;
 
@@ -10,7 +10,7 @@ fn insights_panel_shows_all_tabs_in_its_border() {
     // Wide enough that the strip uses full titles rather than short/initials.
     let text = render_text(app, 170, 20);
 
-    for title in ["Overview", "Writing", "Feelings", "Drivers"] {
+    for title in ["Overview", "Writing", "Feelings"] {
         assert!(text.contains(title), "tab bar missing {title}: {text}");
     }
 }
@@ -54,102 +54,26 @@ fn insights_feelings_tab_renders_frequency_bar() {
     assert!(text.contains('▓'), "expected a bar glyph: {text}");
 }
 
-/// A journal whose entries make `alex` a clear mood lift and `rain` a clear
-/// drain, each appearing enough times (≥3) to clear the Drivers noise guard.
-fn app_with_drivers() -> AppModel {
+/// A journal whose single entry carries `count` distinct feelings, so the
+/// Feelings table is a list long enough to scroll.
+fn app_with_many_feelings(count: usize) -> AppModel {
     let dir = tempdir().unwrap();
-    let base = dir.path().join("work");
-    let specs = [
-        (5, "people = [\"alex\"]"),
-        (5, "people = [\"alex\"]"),
-        (5, "people = [\"alex\"]"),
-        (-5, "activities = [\"rain\"]"),
-        (-5, "activities = [\"rain\"]"),
-        (-5, "activities = [\"rain\"]"),
-    ];
-    for (index, (mood, meta)) in specs.iter().enumerate() {
-        let day = index + 1;
-        let entry_dir = base.join(format!("2026-07-{day:02}"));
-        fs::create_dir_all(&entry_dir).unwrap();
-        fs::write(
-            entry_dir.join("a.md"),
-            format!(
-                "+++\nschema_version = 1\n\n[entry]\n{meta}\nmood = {mood}\n\n[time]\ncreated_at = \"2026-07-{day:02}T10:00:00+02:00\"\n+++\n\n# E\nBody\n"
-            ),
-        )
-        .unwrap();
-    }
-    let config = Config::new(dir.path().to_path_buf());
-    let mut app = new_app(config);
-    app.select_journal_by_name("work");
-    std::mem::forget(dir);
-    app
-}
-
-#[test]
-fn insights_drivers_tab_ranks_lifts_and_drains() {
-    let mut app = app_with_drivers();
-    focus_insights(&mut app, InsightsTab::Drivers);
-
-    let text = render_text(app, 140, 20);
-
-    // People, activities, and tags are merged into one ranking.
-    assert!(text.contains("alex"), "lifting person missing: {text}");
-    assert!(text.contains("rain"), "draining tag missing: {text}");
-}
-
-#[test]
-fn insights_drivers_tab_renders_headed_table_with_mood_bar() {
-    let mut app = app_with_drivers();
-    focus_insights(&mut app, InsightsTab::Drivers);
-    // Expanded to full screen — the "bigger screen" case with room for the bar.
-    app.nav.insights_fullscreen = true;
-
-    let text = render_text(app, 140, 20);
-
-    assert!(text.contains("Count"), "table header missing: {text}");
-    assert!(
-        text.contains("Drains / lifts"),
-        "bar column missing: {text}"
-    );
-    assert!(text.contains('│'), "bar centre marker missing: {text}");
-}
-
-/// An app whose sole entry lists `count` people (`p00`..), so the People tab has a
-/// list long enough to scroll.
-/// A journal where people `p00`..`p{count-1}` each ride high moods across three
-/// entries (clearing the ≥3 noise guard), plus baseline low-mood entries — so the
-/// Drivers ranking is a list long enough to scroll.
-fn app_with_many_drivers(count: usize) -> AppModel {
-    let dir = tempdir().unwrap();
-    let base = dir.path().join("work");
-    let people: Vec<String> = (0..count).map(|i| format!("\"p{i:02}\"")).collect();
-    let people = people.join(", ");
-    // Three high-mood entries listing everyone, then two low-mood baselines.
-    let specs = [
-        (5, format!("people = [{people}]")),
-        (5, format!("people = [{people}]")),
-        (5, format!("people = [{people}]")),
-        (-3, String::new()),
-        (-3, String::new()),
-    ];
-    for (index, (mood, meta)) in specs.iter().enumerate() {
-        let day = index + 1;
-        let entry_dir = base.join(format!("2026-07-{day:02}"));
-        fs::create_dir_all(&entry_dir).unwrap();
-        let meta = if meta.is_empty() {
-            String::new()
-        } else {
-            format!("{meta}\n")
-        };
-        fs::write(
-            entry_dir.join("a.md"),
-            format!(
-                "+++\nschema_version = 1\n\n[entry]\n{meta}mood = {mood}\n\n[time]\ncreated_at = \"2026-07-{day:02}T10:00:00+02:00\"\n+++\n\n# A\nBody\n"
-            ),
-        )
-        .unwrap();
-    }
+    let entry_dir = dir.path().join("work").join("2026-07-01");
+    fs::create_dir_all(&entry_dir).unwrap();
+    let feelings: Vec<String> = notema_domain::FEELING_GROUPS
+        .iter()
+        .flat_map(|group| group.feelings.iter())
+        .take(count)
+        .map(|feeling| format!("\"{}\"", feeling.name))
+        .collect();
+    fs::write(
+        entry_dir.join("a.md"),
+        format!(
+            "+++\nschema_version = 1\n\n[entry]\nfeelings = [{}]\nmood = 3\n\n[time]\ncreated_at = \"2026-07-01T10:00:00+02:00\"\n+++\n\n# A\nBody\n",
+            feelings.join(", ")
+        ),
+    )
+    .unwrap();
     let config = Config::new(dir.path().to_path_buf());
     let mut app = new_app(config);
     app.select_journal_by_name("work");
@@ -159,28 +83,34 @@ fn app_with_many_drivers(count: usize) -> AppModel {
 
 #[test]
 fn insights_list_scrolls_to_reveal_later_rows() {
-    let focused_drivers = |scroll: u16| {
-        let mut app = app_with_many_drivers(30);
-        focus_insights(&mut app, InsightsTab::Drivers);
+    let focused_feelings = |scroll: u16| {
+        let mut app = app_with_many_feelings(30);
+        focus_insights(&mut app, InsightsTab::Feelings);
         app.nav.insights_fullscreen = true;
         app.nav.scroll.insights = scroll;
-        render_text(app, 120, 12)
+        render_text(app, 120, 24)
     };
 
-    // A short panel can't show every driver: the first is visible, a late one isn't.
-    let top = focused_drivers(0);
-    assert!(top.contains("p00"), "first row should be visible: {top}");
-    assert!(!top.contains("p29"), "last row should be off-screen: {top}");
+    // A short panel can't show every feeling: the first row is visible, a late one isn't.
+    let top = focused_feelings(0);
+    assert!(
+        top.contains("│ absorbed  "),
+        "first row should be visible: {top}"
+    );
+    assert!(
+        !top.contains("│ thrilled  "),
+        "last row should be off-screen: {top}"
+    );
 
     // Jumping to the end (like the End key) reveals the last row and drops the first;
     // the render clamps the saturated offset to the final page.
-    let bottom = focused_drivers(u16::MAX);
+    let bottom = focused_feelings(u16::MAX);
     assert!(
-        bottom.contains("p29"),
+        bottom.contains("│ thrilled  "),
         "last row should scroll into view: {bottom}"
     );
     assert!(
-        !bottom.contains("p00"),
+        !bottom.contains("│ absorbed  "),
         "first row should scroll away: {bottom}"
     );
 }
@@ -254,7 +184,6 @@ fn insights_tabs_stay_inside_their_panel_on_tiny_terminals() {
         InsightsTab::Overview,
         InsightsTab::Writing,
         InsightsTab::Feelings,
-        InsightsTab::Drivers,
     ] {
         for (width, height) in [(140u16, 16u16), (80, 15), (80, 12), (60, 12), (40, 10)] {
             for fullscreen in [false, true] {
@@ -305,8 +234,8 @@ fn insights_tabs_stay_inside_their_panel_on_tiny_terminals() {
 
 #[test]
 fn insights_tab_hit_test_maps_border_columns_to_tabs() {
-    // Inner width 47 fits all four full labels: " Overview · Writing · Mood /
-    // Feelings · Drivers", the title starting one past the corner at 75.
+    // Inner width 47 fits all three full labels: " Overview · Writing · Mood /
+    // Feelings", the title starting one past the corner at 75.
     let area = Rect::new(74, 0, 49, 19);
     assert_eq!(
         insights_tab_at(&theme::Theme::terminal_default(), area, 78, 0),
@@ -320,10 +249,6 @@ fn insights_tab_hit_test_maps_border_columns_to_tabs() {
         insights_tab_at(&theme::Theme::terminal_default(), area, 100, 0),
         Some(InsightsTab::Feelings) // 97..112
     );
-    assert_eq!(
-        insights_tab_at(&theme::Theme::terminal_default(), area, 118, 0),
-        Some(InsightsTab::Drivers)
-    ); // 115..122
     // The corner, the gaps, and other rows are not tabs.
     assert_eq!(
         insights_tab_at(&theme::Theme::terminal_default(), area, 74, 0),

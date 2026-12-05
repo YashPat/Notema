@@ -24,7 +24,7 @@ use ratatui::{
 
 use super::state::{HoverTarget, Overlay, ScrollState, ToastVariant, Toasts};
 use crate::tui::editor_state::EntryEditor;
-use crate::tui::features::insights::{InsightsScope, InsightsTab, InsightsTimeframe};
+use crate::tui::features::insights::{InsightsScope, InsightsTab};
 use crate::tui::features::reader::ReaderHintState;
 use crate::tui::features::search::SearchState;
 use crate::tui::image::{ImageAsset, ImageRuntime};
@@ -248,10 +248,6 @@ pub(crate) struct Nav {
     /// browsing with the Journals column focused.
     pub(crate) insights_tab: InsightsTab,
     pub(crate) insights_scope: InsightsScope,
-    /// The rolling window the mood-driver tabs (Drivers, Feelings) aggregate over.
-    /// Orthogonal to `insights_scope`: scope picks *which* entries, timeframe picks
-    /// *which slice of time* within them.
-    pub(crate) insights_timeframe: InsightsTimeframe,
     /// A mouse drag is selecting text in a single-line field (search box or a
     /// dialog input); set on press in the field, cleared on release.
     pub(crate) input_selecting: bool,
@@ -273,7 +269,6 @@ impl Default for Nav {
             mode: Mode::Browse,
             insights_tab: InsightsTab::default(),
             insights_scope: InsightsScope::default(),
-            insights_timeframe: InsightsTimeframe::default(),
             input_selecting: false,
             last_click: None,
         }

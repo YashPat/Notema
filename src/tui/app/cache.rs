@@ -1,13 +1,13 @@
 //! Per-frame render memo caches for [`AppModel`]: the entry-row, rendered-body,
-//! analytics, and windowed-correlation memos plus the version counters that
+//! and analytics memos plus the version counters that
 //! invalidate them, and the `&self` accessors that read them.
 
 use super::{AppModel, Mode, RenderedEntryBody};
 use crate::tui::entry_rows::{EntryRowCache, build_entry_row_cache};
 use crate::tui::features::facets::FilterRows;
-use crate::tui::features::insights::{InsightsScope, InsightsTimeframe};
-use notema_analytics::{Analytics, Correlations, analyze, build_correlations};
-use notema_domain::{Entry, SearchScope, entry_group_date};
+use crate::tui::features::insights::InsightsScope;
+use notema_analytics::{Analytics, analyze};
+use notema_domain::{Entry, SearchScope};
 use std::{
     cell::RefCell,
     path::{Path, PathBuf},
@@ -82,12 +82,6 @@ pub(crate) struct RenderCaches {
     /// sentinel for `All`, so switching tab/scope reuses the build instead of
     /// rescanning every entry each frame.
     analytics_cache: RefCell<Option<(u64, String, Rc<Analytics>)>>,
-    /// Memoized correlations for a *windowed* slice of the scope, keyed by
-    /// `(entries_version, scope key, timeframe)`. Separate from `analytics_cache`
-    /// because it recomputes against the window's own baseline mean (so `mood_delta`
-    /// answers "what lifts/drains me *this week*"), and only when the Drivers tab
-    /// needs it.
-    windowed_cache: RefCell<WindowedCache>,
     /// Memoized filter-browser rows for the `(entries_version, scope key)` they
     /// were walked for. The walk is the whole cost of opening the browser, and
     /// the search box's suggestions read the same rows, so both pay for it once
@@ -96,10 +90,6 @@ pub(crate) struct RenderCaches {
     entries_version: u64,
     rows_version: u64,
 }
-
-/// The windowed-correlations memo: `(entries_version, scope key, timeframe)` and
-/// the correlations built for them.
-type WindowedCache = Option<(u64, String, InsightsTimeframe, Rc<Correlations>)>;
 
 /// A search scope as a cache key. A NUL-prefixed sentinel can't collide with a
 /// journal name.
@@ -171,34 +161,6 @@ impl RenderCaches {
         *self.analytics_cache.borrow_mut() =
             Some((version, scope_key.to_string(), analytics.clone()));
         analytics
-    }
-
-    /// Return the memoized windowed correlations for `(version, scope_key,
-    /// timeframe)`, building them with `build` on a miss (window, scope, or
-    /// entries changed).
-    fn windowed(
-        &self,
-        version: u64,
-        scope_key: &str,
-        timeframe: InsightsTimeframe,
-        build: impl FnOnce() -> Correlations,
-    ) -> Rc<Correlations> {
-        if let Some((cached_version, key, cached_tf, correlations)) =
-            self.windowed_cache.borrow().as_ref()
-            && *cached_version == version
-            && key == scope_key
-            && *cached_tf == timeframe
-        {
-            return correlations.clone();
-        }
-        let correlations = Rc::new(build());
-        *self.windowed_cache.borrow_mut() = Some((
-            version,
-            scope_key.to_string(),
-            timeframe,
-            correlations.clone(),
-        ));
-        correlations
     }
 
     /// Return the memoized filter rows for `(version, scope_key)`, walking the
@@ -292,41 +254,6 @@ impl AppModel {
                 )
             }
         }
-    }
-
-    /// The memoized lift/drain correlations for the current scope, windowed to
-    /// `nav.insights_timeframe`. `None` in `Journal` scope with no journal selected.
-    /// Powers the Drivers ranking.
-    pub(crate) fn cached_windowed_correlations(&self) -> Option<Rc<Correlations>> {
-        let today = jiff::Zoned::now().date();
-        let timeframe = self.nav.insights_timeframe;
-        let (scope_key, entries): (String, Vec<&Entry>) = match self.nav.insights_scope {
-            InsightsScope::Journal => (
-                self.selected_journal()?.name.clone(),
-                self.selected_entries(),
-            ),
-            InsightsScope::All => (
-                "\u{0}all".to_string(),
-                self.library.entries.iter().collect(),
-            ),
-        };
-        Some(
-            self.caches
-                .windowed(self.caches.entries_version, &scope_key, timeframe, || {
-                    let windowed: Vec<&Entry> = match timeframe.window(today) {
-                        None => entries.clone(),
-                        Some((start, end)) => entries
-                            .iter()
-                            .copied()
-                            .filter(|entry| {
-                                entry_group_date(entry)
-                                    .is_some_and(|date| start <= date && date <= end)
-                            })
-                            .collect(),
-                    };
-                    build_correlations(&windowed)
-                }),
-        )
     }
 
     /// The memoized filter-browser rows for `scope` — every distinct facet value

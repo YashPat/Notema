@@ -286,7 +286,6 @@ pub(crate) enum InsightsAction {
     ScrollToEnd,
     SetFullscreen(bool),
     ToggleScope,
-    CycleTimeframe,
 }
 
 #[derive(Debug, PartialEq)]

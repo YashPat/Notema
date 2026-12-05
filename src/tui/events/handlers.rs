@@ -607,10 +607,6 @@ pub(super) fn insights(app: &mut AppModel, action: InsightsAction) {
             app.nav.insights_scope = app.nav.insights_scope.toggle();
             app.nav.scroll.reset_insights();
         }
-        InsightsAction::CycleTimeframe => {
-            app.nav.insights_timeframe = app.nav.insights_timeframe.next();
-            app.nav.scroll.reset_insights();
-        }
     }
 }
 

@@ -33,7 +33,7 @@ pub struct Correlation {
 }
 
 /// Correlations for each metadata dimension. Each list is sorted most-frequent
-/// first; use [`by_mood_delta_desc`] / [`by_mood_delta_asc`] for a mood ranking.
+/// first.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Correlations {
     pub people: Vec<Correlation>,
@@ -56,10 +56,9 @@ struct Acc {
     forms: HashMap<String, usize>,
 }
 
-/// Build correlations over an arbitrary slice of entries. `mood_delta` is always
-/// relative to *this slice's* mean mood, so a windowed slice (e.g. the last 30
-/// days) yields deltas against that window's baseline rather than all-time.
-pub fn build_correlations(entries: &[&Entry]) -> Correlations {
+/// Build correlations over a slice of entries. `mood_delta` is relative to the
+/// slice's mean mood.
+pub(crate) fn build_correlations(entries: &[&Entry]) -> Correlations {
     let mut people: HashMap<String, Acc> = HashMap::new();
     let mut activities: HashMap<String, Acc> = HashMap::new();
     let mut feelings: HashMap<String, Acc> = HashMap::new();
@@ -153,38 +152,6 @@ fn top_feelings(feelings: HashMap<String, usize>) -> Vec<(String, usize)> {
     tallies
 }
 
-/// Clone `correlates` ranked by `mood_delta` descending — the values that most
-/// lift the mood first. Entries without a `mood_delta` sort to the end.
-pub fn by_mood_delta_desc(correlates: &[Correlation]) -> Vec<Correlation> {
-    let mut ranked = correlates.to_vec();
-    ranked.sort_by(|a, b| cmp_delta(a, b, true));
-    ranked
-}
-
-/// Clone `correlates` ranked by `mood_delta` ascending — the values that most
-/// drain the mood first. Entries without a `mood_delta` sort to the end.
-pub fn by_mood_delta_asc(correlates: &[Correlation]) -> Vec<Correlation> {
-    let mut ranked = correlates.to_vec();
-    ranked.sort_by(|a, b| cmp_delta(a, b, false));
-    ranked
-}
-
-/// Order two correlates by `mood_delta`, keeping `None` deltas last in either
-/// direction and breaking ties by name.
-fn cmp_delta(a: &Correlation, b: &Correlation, desc: bool) -> std::cmp::Ordering {
-    use std::cmp::Ordering;
-    match (a.mood_delta, b.mood_delta) {
-        (Some(x), Some(y)) => {
-            let by_value = x.total_cmp(&y);
-            let by_value = if desc { by_value.reverse() } else { by_value };
-            by_value.then_with(|| a.name.cmp(&b.name))
-        }
-        (Some(_), None) => Ordering::Less,
-        (None, Some(_)) => Ordering::Greater,
-        (None, None) => a.name.cmp(&b.name),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -244,14 +211,10 @@ mod tests {
             .correlations
             .people;
 
-        let desc = by_mood_delta_desc(&people);
-        assert_eq!(desc[0].name, "lift");
-        assert_eq!(desc[0].mood_delta, Some(2.0));
-        assert_eq!(desc.last().unwrap().name, "drain");
-        assert_eq!(desc.last().unwrap().mood_delta, Some(-2.0));
-
-        let asc = by_mood_delta_asc(&people);
-        assert_eq!(asc[0].name, "drain");
+        let delta = |name: &str| people.iter().find(|p| p.name == name).unwrap().mood_delta;
+        assert_eq!(delta("lift"), Some(2.0));
+        assert_eq!(delta("mid"), Some(0.0));
+        assert_eq!(delta("drain"), Some(-2.0));
     }
 
     #[test]
@@ -265,12 +228,10 @@ mod tests {
             .correlations
             .feelings;
 
-        let lifts = by_mood_delta_desc(&feelings);
-        assert_eq!(lifts[0].name, "grateful");
-        assert_eq!(lifts[0].avg_mood, Some(5.0));
-        assert_eq!(lifts[0].mood_delta, Some(2.0));
-        assert_eq!(lifts.last().unwrap().name, "anxious");
-        assert_eq!(lifts.last().unwrap().mood_delta, Some(-2.0));
+        let find = |name: &str| feelings.iter().find(|f| f.name == name).unwrap();
+        assert_eq!(find("grateful").avg_mood, Some(5.0));
+        assert_eq!(find("grateful").mood_delta, Some(2.0));
+        assert_eq!(find("anxious").mood_delta, Some(-2.0));
     }
 
     #[test]
@@ -287,18 +248,5 @@ mod tests {
         // Most-frequent casing ("iphone", 2×) wins the display name; count sums all.
         assert_eq!(people[0].name, "iphone");
         assert_eq!(people[0].count, 3);
-    }
-
-    #[test]
-    fn moodless_correlates_sort_last_in_both_directions() {
-        let entries = [
-            entry("2024-01-01T00:00:00Z", Some(3), &["known"], &[]),
-            entry("2024-01-02T00:00:00Z", None, &["unknown"], &[]),
-        ];
-        let people = analyze(&refs(&entries), date(2024, 1, 2))
-            .correlations
-            .people;
-        assert_eq!(by_mood_delta_desc(&people).last().unwrap().name, "unknown");
-        assert_eq!(by_mood_delta_asc(&people).last().unwrap().name, "unknown");
     }
 }

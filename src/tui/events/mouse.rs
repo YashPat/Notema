@@ -1171,9 +1171,6 @@ pub(super) fn hint_id_to_action(app: &AppModel, id: render::HintId) -> Option<Ac
         render::HintId::InsightsScope if app.insights_panel_focused() => {
             Some(Action::Insights(InsightsAction::ToggleScope))
         }
-        render::HintId::InsightsTimeframe if app.insights_panel_focused() => {
-            Some(Action::Insights(InsightsAction::CycleTimeframe))
-        }
         render::HintId::ExpandInsights if app.insights_panel_focused() => {
             Some(Action::Insights(InsightsAction::SetFullscreen(true)))
         }

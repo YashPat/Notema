@@ -14,10 +14,7 @@ mod correlations;
 mod mood;
 
 pub use cadence::Cadence;
-pub use correlations::{
-    Correlation, Correlations, MIN_CORRELATION_COUNT, build_correlations, by_mood_delta_asc,
-    by_mood_delta_desc,
-};
+pub use correlations::{Correlation, Correlations, MIN_CORRELATION_COUNT};
 pub use mood::{MoodAnalytics, Sentiment};
 
 /// The full set of aggregates for one set of entries.
@@ -412,7 +409,7 @@ mod tests {
     }
 
     /// A value seen once can swing the average hardest of all, which is exactly
-    /// why it must not headline: the ranked Drivers list drops it too.
+    /// why it must not headline.
     #[test]
     fn a_one_off_value_never_headlines_however_strong_its_delta() {
         use super::test_support::entry_with;

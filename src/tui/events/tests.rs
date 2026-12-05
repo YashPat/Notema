@@ -4,9 +4,7 @@ use crate::{
     tui::{
         app::{AppModel, Focus, ScrollbarDrag},
         features::{
-            feelings::FeelingRow,
-            insights::{InsightsTab, InsightsTimeframe},
-            location::LocationPreset,
+            feelings::FeelingRow, insights::InsightsTab, location::LocationPreset,
             metadata::EditMetadataFocus,
         },
         render, scroll,

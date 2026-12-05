@@ -119,11 +119,9 @@ assign from, and neither is cached. `metadata_filter` is the picker's
 per-keystroke refilter with the value list already built. The picker's cost is
 dominated by the per-entry walk rather than the vocabulary.
 
-`insights_analytics` and `insights_drivers` time cache *hits* — what a redraw
-with the insights pane open costs once the aggregate is built; the cold build is
-`cargo bench -p notema-analytics --bench analytics`. The analytics memo is flat,
-while the drivers one gathers its entry references before consulting the cache
-and so grows with the corpus.
+`insights_analytics` times a cache *hit* — what a redraw with the insights pane
+open costs once the aggregate is built; the cold build is
+`cargo bench -p notema-analytics --bench analytics`. The memo is flat.
 
 `editor_input` is one keystroke reaching the buffer; `editor_highlight` is the
 whole-body re-scan the next frame pays for, which every keystroke makes a miss

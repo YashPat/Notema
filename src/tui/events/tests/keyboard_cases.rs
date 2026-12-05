@@ -459,40 +459,18 @@ fn scope_key_toggles_only_while_insights_panel_is_focused() {
 }
 
 #[test]
-fn window_key_cycles_timeframe_only_on_driver_tabs() {
-    let mut app = app_with_entries(1);
-    app.nav.focus = Focus::Insights;
-
-    // Overview doesn't window, so `w` is inert there.
-    app.nav.insights_tab = InsightsTab::Overview;
-    assert_eq!(
-        keyboard::key_to_action(&app, key(KeyCode::Char('w')), true),
-        None
-    );
-
-    // On Drivers it cycles the rolling window forward, wrapping back to Overall.
-    app.nav.insights_tab = InsightsTab::Drivers;
-    assert_eq!(
-        keyboard::key_to_action(&app, key(KeyCode::Char('w')), true),
-        Some(Action::Insights(InsightsAction::CycleTimeframe))
-    );
-    assert_eq!(InsightsTimeframe::Overall.next(), InsightsTimeframe::Year);
-    assert_eq!(InsightsTimeframe::Week.next(), InsightsTimeframe::Overall);
-}
-
-#[test]
 fn clicking_a_border_tab_focuses_the_panel_and_selects_that_tab() {
     let mut app = app_with_entries(1);
     // Reader state so the insights panel is the right-hand column.
     app.nav.selected_entry_index = None;
     app.nav.focus = Focus::Journals;
 
-    // Click the "Drivers" label in the insights panel's top border. At width 160 the
-    // panel is wide enough for full titles; Drivers is the fourth (last) tab, at x≈117.
-    mouse_in_area(&mut app, mouse(down(), 117, 0), 160, 20);
+    // Click the "Mood / Feelings" label in the insights panel's top border. At width
+    // 160 the panel is wide enough for full titles; Feelings is the last tab, at x≈105.
+    mouse_in_area(&mut app, mouse(down(), 105, 0), 160, 20);
 
     assert_eq!(app.nav.focus, Focus::Insights);
-    assert_eq!(app.nav.insights_tab, InsightsTab::Drivers);
+    assert_eq!(app.nav.insights_tab, InsightsTab::Feelings);
 }
 
 #[test]

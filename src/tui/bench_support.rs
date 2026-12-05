@@ -221,18 +221,6 @@ pub fn insights_analytics(app: &mut BenchApp) -> usize {
         .map_or(0, |analytics| analytics.correlations.activities.len())
 }
 
-/// The memoized windowed correlations behind the Drivers tab, likewise on a hit.
-///
-/// Unlike the analytics memo, this one gathers its `Vec<&Entry>` over the whole
-/// library *before* consulting the cache, so a hit is not free — which is the
-/// reason the line exists.
-pub fn insights_drivers(app: &mut BenchApp) -> usize {
-    app.0.nav.insights_scope = InsightsScope::All;
-    app.0
-        .cached_windowed_correlations()
-        .map_or(0, |correlations| correlations.activities.len())
-}
-
 /// A reusable `TestBackend` terminal for [`editor_input`], built once so a
 /// keystroke measurement is not swamped by allocating a screen buffer per call.
 pub struct BenchTerminal(Terminal<TestBackend>);

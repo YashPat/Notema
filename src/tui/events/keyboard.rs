@@ -511,12 +511,6 @@ fn browse_key_to_action(app: &AppModel, key: KeyEvent, reader_available: bool) -
         KeyCode::Char('g') if app.nav.focus == Focus::Insights => {
             Some(Action::Insights(InsightsAction::ToggleScope))
         }
-        // Cycle the rolling window on the mood-driver tabs; inert elsewhere.
-        KeyCode::Char('w')
-            if app.nav.focus == Focus::Insights && app.nav.insights_tab.uses_timeframe() =>
-        {
-            Some(Action::Insights(InsightsAction::CycleTimeframe))
-        }
         KeyCode::Char('n') if app.nav.focus == Focus::Journals => {
             Some(Action::Settings(SettingsAction::NewJournal))
         }

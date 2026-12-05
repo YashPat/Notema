@@ -49,7 +49,7 @@ Where the major areas live. The rest of this file is TUI-focused; these exist to
 ## Mouse Navigation
 
 - Mouse clicks on a panel should make that panel active even when the click is on empty space or a non-item row such as an entry date header.
-- Clicking a journal or entry row should select that row. In Browse mode, clicking empty space in the entries list deselects the current entry and reveals the Insights panel (tabbed: Overview / Writing / Feelings / Drivers); in Search mode the selection stays unchanged. Clicking empty space in the journals panel keeps the current journal selection.
+- Clicking a journal or entry row should select that row. In Browse mode, clicking empty space in the entries list deselects the current entry and reveals the Insights panel (tabbed: Overview / Writing / Feelings); in Search mode the selection stays unchanged. Clicking empty space in the journals panel keeps the current journal selection.
 - Keep selection visible as a left-to-right trail: Journals stays selected while focus moves to Entries or the Reader, and Entries stays selected while focus is in the Reader.
 - When focus moves back to Journals, do not keep the entry row visually selected, even though the internal selected entry index may remain unchanged.
 - Mouse wheel events should scroll only the panel under the cursor and must not change row selection.
