@@ -27,19 +27,16 @@ pub struct Analytics {
 }
 
 /// The headline picks the Overview tab surfaces, each derived from the aggregates
-/// above: who and what move your mood, and this year's dominant feeling.
+/// above: who moves your mood, and this year's dominant feeling.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Highlights {
-    /// A person who rides with your better-than-average moods, and an activity or
-    /// tag that does the same. Each is chosen from those within reach of the
-    /// strongest lift in its group and rotated by the day, so "what lifts you"
-    /// names a companion *and* a thing, and varies instead of fixing on one value.
+    /// A person who rides with your better-than-average moods, chosen from those
+    /// within reach of the strongest lift and rotated by the day, so "what lifts
+    /// you" varies instead of fixing on one name.
     pub lifts_person: Option<String>,
-    pub lifts_thing: Option<String>,
-    /// The mirror of `lifts_*`: a person and a thing that ride with your
+    /// The mirror of `lifts_person`: a person who rides with your
     /// worse-than-average moods, chosen and rotated the same way.
     pub drains_person: Option<String>,
-    pub drains_thing: Option<String>,
     /// The feeling logged on the most entries dated in the current year, or `None`
     /// when this year has no feeling yet (callers can fall back to all-time).
     pub top_feeling_this_year: Option<String>,
@@ -77,9 +74,7 @@ pub fn analyze(entries: &[&Entry], today: Date) -> Analytics {
 
     let correlations = correlations::build_correlations(entries);
     let lifts_person = pick_extreme(correlations.people.iter(), today, true);
-    let lifts_thing = pick_extreme(correlations.activities.iter(), today, true);
     let drains_person = pick_extreme(correlations.people.iter(), today, false);
-    let drains_thing = pick_extreme(correlations.activities.iter(), today, false);
     let top_feeling_this_year = top_feeling_in_year(entries, &dates, i32::from(today.year()));
 
     Analytics {
@@ -88,9 +83,7 @@ pub fn analyze(entries: &[&Entry], today: Date) -> Analytics {
         correlations,
         highlights: Highlights {
             lifts_person,
-            lifts_thing,
             drains_person,
-            drains_thing,
             top_feeling_this_year,
         },
     }
@@ -230,7 +223,6 @@ pub(crate) mod test_support {
             created_at: None,
             edited_at: None,
             preview: String::new(),
-            activities: Vec::new(),
             feelings: Vec::new(),
             people: Vec::new(),
             mood: None,
@@ -282,7 +274,6 @@ mod tests {
         assert!(analytics.mood.mean.is_none());
         assert!(analytics.correlations.people.is_empty());
         assert!(analytics.highlights.drains_person.is_none());
-        assert!(analytics.highlights.drains_thing.is_none());
     }
 
     #[test]
@@ -332,7 +323,7 @@ mod tests {
     }
 
     #[test]
-    fn lifts_names_a_person_and_a_thing_that_raise_mood() {
+    fn lifts_names_a_person_who_raises_mood() {
         use super::test_support::entry_with;
         use notema_domain::Timestamp;
 
@@ -356,27 +347,16 @@ mod tests {
             dated("2024-01-05T00:00:00Z", 5, |e| {
                 e.people = vec!["gym-buddy".into()]
             }),
-            dated("2024-01-06T00:00:00Z", 5, |e| {
-                e.activities = vec!["sun".into()]
-            }),
-            dated("2024-01-07T00:00:00Z", 5, |e| {
-                e.activities = vec!["sun".into()]
-            }),
-            dated("2024-01-08T00:00:00Z", 5, |e| {
-                e.activities = vec!["sun".into()]
-            }),
         ];
-        // A companion comes from people, the thing from activities.
         let analytics = analyze(&refs(&entries), date(2024, 1, 5));
         assert_eq!(
             analytics.highlights.lifts_person.as_deref(),
             Some("gym-buddy")
         );
-        assert_eq!(analytics.highlights.lifts_thing.as_deref(), Some("sun"));
     }
 
     #[test]
-    fn drains_names_a_person_and_a_thing_that_lower_mood() {
+    fn drains_names_a_person_who_lowers_mood() {
         use super::test_support::entry_with;
         use notema_domain::Timestamp;
 
@@ -393,19 +373,9 @@ mod tests {
             dated("2024-01-03T00:00:00Z", -5, |e| e.people = vec!["ex".into()]),
             dated("2024-01-04T00:00:00Z", -5, |e| e.people = vec!["ex".into()]),
             dated("2024-01-05T00:00:00Z", -5, |e| e.people = vec!["ex".into()]),
-            dated("2024-01-06T00:00:00Z", -5, |e| {
-                e.activities = vec!["rain".into()]
-            }),
-            dated("2024-01-07T00:00:00Z", -5, |e| {
-                e.activities = vec!["rain".into()]
-            }),
-            dated("2024-01-08T00:00:00Z", -5, |e| {
-                e.activities = vec!["rain".into()]
-            }),
         ];
         let analytics = analyze(&refs(&entries), date(2024, 1, 9));
         assert_eq!(analytics.highlights.drains_person.as_deref(), Some("ex"));
-        assert_eq!(analytics.highlights.drains_thing.as_deref(), Some("rain"));
     }
 
     /// A value seen once can swing the average hardest of all, which is exactly
@@ -428,28 +398,23 @@ mod tests {
             // Seen once, on the best day there is.
             dated("2024-01-03T00:00:00Z", 5, |e| {
                 e.people = vec!["stranger".into()];
-                e.activities = vec!["fluke".into()];
             }),
         ];
         let analytics = analyze(&refs(&entries), date(2024, 1, 4));
         assert_eq!(analytics.highlights.lifts_person, None);
-        assert_eq!(analytics.highlights.lifts_thing, None);
 
         // Two more sightings clear the floor, and the same value headlines.
         entries.push(dated("2024-01-04T00:00:00Z", 5, |e| {
             e.people = vec!["stranger".into()];
-            e.activities = vec!["fluke".into()];
         }));
         entries.push(dated("2024-01-05T00:00:00Z", 5, |e| {
             e.people = vec!["stranger".into()];
-            e.activities = vec!["fluke".into()];
         }));
         let analytics = analyze(&refs(&entries), date(2024, 1, 6));
         assert_eq!(
             analytics.highlights.lifts_person.as_deref(),
             Some("stranger")
         );
-        assert_eq!(analytics.highlights.lifts_thing.as_deref(), Some("fluke"));
     }
 
     #[test]

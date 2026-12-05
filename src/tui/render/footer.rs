@@ -60,7 +60,6 @@ pub(crate) enum HintId {
     // The per-type metadata editors, each a direct footer chip (and mouse button)
     // for the selected entry.
     EditPeople,
-    EditActivities,
     EditFeelings,
     EditMood,
     EditLocation,
@@ -598,7 +597,6 @@ fn selected_entry_action_hints() -> Vec<Hint> {
     vec![
         Hint::new("edit", "e", HintId::EditSelected),
         Hint::new("people", "p", HintId::EditPeople),
-        Hint::new("activities", "a", HintId::EditActivities),
         Hint::new("feelings", "f", HintId::EditFeelings),
         Hint::new("mood", "m", HintId::EditMood),
         Hint::new("location", "l", HintId::EditLocation),

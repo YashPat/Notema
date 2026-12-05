@@ -140,7 +140,6 @@ fn imports_entry_with_body_tags_and_provenance() {
     let entry = &entries[0];
     assert_eq!(entry.import.as_ref(), Some(&dayone("ABC123")));
     assert!(entry.body.contains("Hello from Day One"));
-    assert!(entry.activities.is_empty());
     let stored = fs::read_to_string(&entry.path).unwrap();
     assert!(!stored.contains("tags"));
     // The on-disk date folder comes from the creationDate, not today.
@@ -148,7 +147,7 @@ fn imports_entry_with_body_tags_and_provenance() {
 }
 
 #[test]
-fn imports_activity_lowercased_dropping_step_count_and_stationary() {
+fn ignores_user_activity() {
     let (dir, store) = plaintext_store();
     let json = r#"{
         "entries": [
@@ -157,36 +156,16 @@ fn imports_activity_lowercased_dropping_step_count_and_stationary() {
                 "text": "A walk",
                 "creationDate": "2026-07-01T10:00:00Z",
                 "userActivity": { "activityName": "Walking", "stepCount": 1000 }
-            },
-            {
-                "uuid": "SIT",
-                "text": "Sitting",
-                "creationDate": "2026-07-01T11:00:00Z",
-                "userActivity": { "activityName": "Stationary", "stepCount": 50 }
-            },
-            {
-                "uuid": "PLAIN",
-                "text": "No activity",
-                "creationDate": "2026-07-01T12:00:00Z"
             }
         ]
     }"#;
 
-    import_dayone(&store, "diary", &write_export(&dir, json), false).unwrap();
-    let entries = store.scan_entries().unwrap();
-    let activities = |uuid: &str| -> Vec<String> {
-        let entry = entries
-            .iter()
-            .find(|e| e.import.as_ref() == Some(&dayone(uuid)))
-            .unwrap();
-        entry.activities.clone()
-    };
+    let report = import_dayone(&store, "diary", &write_export(&dir, json), false).unwrap();
 
-    // Mapped and lowercased; the step count is never read.
-    assert_eq!(activities("WALK"), vec!["walking".to_string()]);
-    // "Stationary" is filtered out, and a missing activity yields none.
-    assert!(activities("SIT").is_empty());
-    assert!(activities("PLAIN").is_empty());
+    assert_eq!(report.imported, 1);
+    let entries = store.scan_entries().unwrap();
+    let stored = fs::read_to_string(&entries[0].path).unwrap();
+    assert!(!stored.to_lowercase().contains("walking"), "{stored}");
 }
 
 #[test]

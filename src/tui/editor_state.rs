@@ -48,7 +48,7 @@ pub(crate) struct EntryEditor {
     pub(crate) start: Instant,
     /// The body as loaded, to detect unsaved changes on cancel.
     pub(crate) original: String,
-    /// Buffered metadata (tags/people/activities/feelings/mood, plus carried-over
+    /// Buffered metadata (people/feelings/mood/location, plus carried-over
     /// starred), edited via the `^`-prefixed dialogs and written to the entry on
     /// save. Seeded from the entry for an existing edit, empty for a new one.
     pub(crate) metadata: Metadata,

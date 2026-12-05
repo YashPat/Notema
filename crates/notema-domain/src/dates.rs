@@ -279,7 +279,6 @@ mod tests {
             created_at: created_at.map(Timestamp::parse),
             edited_at: None,
             preview: String::new(),
-            activities: Vec::new(),
             feelings: Vec::new(),
             people: Vec::new(),
             mood: None,

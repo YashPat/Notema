@@ -62,8 +62,7 @@ impl Default for FrontMatter {
 /// `skip_serializing_if`s; `location` is skipped from this table entirely (the
 /// codec owns the top-level `[location]`), so it doesn't count.
 fn metadata_is_empty(metadata: &Metadata) -> bool {
-    metadata.activities.is_empty()
-        && metadata.feelings.is_empty()
+    metadata.feelings.is_empty()
         && metadata.people.is_empty()
         && metadata.mood.is_none()
         && !metadata.starred
@@ -339,7 +338,6 @@ fn with_metadata_fields_inner(
 pub(crate) fn apply_metadata_field(fm: &mut FrontMatter, field: &MetadataField) {
     match field {
         MetadataField::People(values) => fm.metadata.people = values.clone(),
-        MetadataField::Activities(values) => fm.metadata.activities = values.clone(),
         MetadataField::Feelings(values) => fm.metadata.feelings = values.clone(),
         MetadataField::Mood(mood) => fm.metadata.mood = *mood,
         MetadataField::Starred(starred) => fm.metadata.starred = *starred,
@@ -843,7 +841,7 @@ mod tests {
     fn empty_metadata_lists_are_omitted_from_front_matter() {
         let rendered = render_entry(&FrontMatter::default(), "# Body\n");
 
-        for key in ["people", "activities", "feelings"] {
+        for key in ["people", "feelings"] {
             assert!(
                 !rendered.contains(key),
                 "empty `{key}` should not appear in front matter:\n{rendered}"

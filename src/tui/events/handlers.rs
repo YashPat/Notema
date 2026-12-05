@@ -209,7 +209,6 @@ pub(super) fn metadata<B: Backend>(
             set_editor_prompt(app, EditorPrompt::None);
             match kind {
                 crate::tui::state::MetadataKind::People => app.begin_edit_people(),
-                crate::tui::state::MetadataKind::Activities => app.begin_edit_activities(),
             }
             reveal_open_dialog_selection(terminal, app)?;
         }

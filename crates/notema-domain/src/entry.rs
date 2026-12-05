@@ -17,8 +17,6 @@ pub const MOOD_RANGE: RangeInclusive<i8> = -5..=5;
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Metadata {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub activities: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub feelings: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub people: Vec<String>,
@@ -504,7 +502,6 @@ pub struct Entry {
     pub preview: String,
     // Front-matter metadata, one flat field each (see [`Metadata`] for the
     // construction bundle that mirrors the editable subset).
-    pub activities: Vec<String>,
     pub feelings: Vec<String>,
     pub people: Vec<String>,
     pub mood: Option<i8>,
@@ -554,7 +551,6 @@ impl Entry {
     /// editor buffers and the entry-view metadata section renders from.
     pub fn metadata_bundle(&self) -> Metadata {
         Metadata {
-            activities: self.activities.clone(),
             feelings: self.feelings.clone(),
             people: self.people.clone(),
             mood: self.mood,
@@ -583,12 +579,7 @@ impl Entry {
 pub fn build_search_haystack(content: &str, metadata: &Metadata) -> String {
     let mut buf = String::with_capacity(content.len() + 16);
     push_normalized(content, &mut buf);
-    for value in metadata
-        .activities
-        .iter()
-        .chain(&metadata.feelings)
-        .chain(&metadata.people)
-    {
+    for value in metadata.feelings.iter().chain(&metadata.people) {
         buf.push(' ');
         push_normalized(value, &mut buf);
     }
@@ -662,7 +653,6 @@ pub enum EntryEncryptionState {
 #[derive(Debug, Clone, PartialEq)]
 pub enum MetadataField {
     People(Vec<String>),
-    Activities(Vec<String>),
     Feelings(Vec<String>),
     Mood(Option<i8>),
     Starred(bool),

@@ -167,9 +167,9 @@ pub(crate) const fn chrome_mode(style: Option<ChromeStyle>) -> crate::config::Ch
     }
 }
 
-/// How the reader's metadata chips (feelings, people, activities) are
-/// drawn: `Reversed` inverts the value's cell (the e-ink/classic look), `Bg`
-/// fills with the per-category pill colors, `Bracket` is plain `[value]` text.
+/// How the reader's metadata chips (feelings, people) are drawn: `Reversed`
+/// inverts the value's cell (the e-ink/classic look), `Bg` fills with the
+/// per-category pill colors, `Bracket` is plain `[value]` text.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum PillStyle {
@@ -185,7 +185,6 @@ pub(crate) enum PillStyle {
 pub(crate) enum PillCategory {
     Feelings,
     People,
-    Activities,
 }
 
 /// The line character set a theme draws boxes with: panel and dialog borders,
@@ -435,7 +434,6 @@ pub(crate) struct MetadataTheme {
     pub(super) pill_style: PillStyle,
     pub(super) pill_feelings: Style,
     pub(super) pill_people: Style,
-    pub(super) pill_activities: Style,
     pub(super) aqi_poor: Style,
     pub(super) aqi_very_poor: Style,
     pub(super) aqi_extremely_poor: Style,
@@ -517,7 +515,6 @@ pub(crate) struct EnvGlyphs {
     /// The glyph leading each chip pill, by category.
     pub(crate) feelings: char,
     pub(crate) people: char,
-    pub(crate) activities: char,
     /// The weather glyph per condition slug (`[metadata.glyphs.weather]`).
     pub(crate) weather: WeatherGlyphs,
     /// The moon glyph per phase slug (`[metadata.glyphs.moon]`).

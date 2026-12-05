@@ -1,8 +1,8 @@
-//! Shared rendering for the People / Activities / Tags tabs: a ranked list of
-//! correlated values with their mood association. On a wide panel this is a
+//! A ranked list of correlated values with their mood association, drawn by the
+//! Feelings tab's "Mood by feeling" section. On a wide panel this is a
 //! bordered ASCII table — a header rule plus a diverging "lifts / drains" bar that
 //! fills the free width; on a narrow side column it degrades to compact one-line
-//! rows (also reused by the Feelings tab's "Mood by feeling" section). Both paths
+//! rows. Both paths
 //! scroll: `scroll` is the first visible row, clamped here to the list length.
 
 use ratatui::{

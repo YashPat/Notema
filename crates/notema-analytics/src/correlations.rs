@@ -1,11 +1,11 @@
-//! Per-value correlations: for each person and activity, how often it
+//! Per-value correlations: for each person and feeling, how often it
 //! appears, the mood logged alongside it, its dominant feeling, and how far its
 //! mood sits from the journal's overall average ("what lifts / drains you").
 
 use std::collections::HashMap;
 
 /// Entries a value needs before its mood delta is worth showing: one lucky good
-/// day shouldn't crown an activity as a lifter. A delta that clears this is still
+/// day shouldn't crown a person as a lifter. A delta that clears this is still
 /// only co-occurrence — the value and the mood rode together, which says nothing
 /// about which caused which, or whether a third thing caused both.
 pub const MIN_CORRELATION_COUNT: usize = 3;
@@ -14,7 +14,7 @@ use notema_domain::Entry;
 
 use crate::sort_by_count_desc;
 
-/// A person or activity with its co-occurring mood and feeling.
+/// A person or feeling with its co-occurring mood and feelings.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Correlation {
     pub name: String,
@@ -37,7 +37,6 @@ pub struct Correlation {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Correlations {
     pub people: Vec<Correlation>,
-    pub activities: Vec<Correlation>,
     /// Feelings treated as a correlated dimension: each feeling's co-occurring
     /// mood, so a mood ranking answers "which feeling rides with my best/worst
     /// mood". `top_feelings` here is usually the feeling itself and is unused.
@@ -60,14 +59,12 @@ struct Acc {
 /// slice's mean mood.
 pub(crate) fn build_correlations(entries: &[&Entry]) -> Correlations {
     let mut people: HashMap<String, Acc> = HashMap::new();
-    let mut activities: HashMap<String, Acc> = HashMap::new();
     let mut feelings: HashMap<String, Acc> = HashMap::new();
     let mut mood_sum: i64 = 0;
     let mut mood_count: usize = 0;
 
     for entry in entries {
         accumulate(&mut people, &entry.people, entry, false);
-        accumulate(&mut activities, &entry.activities, entry, false);
         // The feelings dimension excludes each feeling from its own associated
         // list, so `top_feelings` reads as "often logged *together* with this one".
         accumulate(&mut feelings, &entry.feelings, entry, true);
@@ -80,7 +77,6 @@ pub(crate) fn build_correlations(entries: &[&Entry]) -> Correlations {
     let overall_mean = (mood_count > 0).then(|| mood_sum as f32 / mood_count as f32);
     Correlations {
         people: finish(people, overall_mean),
-        activities: finish(activities, overall_mean),
         feelings: finish(feelings, overall_mean),
     }
 }

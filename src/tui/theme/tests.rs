@@ -495,12 +495,7 @@ fn metadata_pills_resolve_and_default_to_reversed() {
     // category colors inert.
     let bare = parse("", Mode::Dark).unwrap();
     assert_eq!(bare.pill_style(), PillStyle::Reversed);
-    for category in [
-        PillCategory::Feelings,
-        PillCategory::People,
-        PillCategory::Activities,
-        PillCategory::People,
-    ] {
+    for category in [PillCategory::Feelings, PillCategory::People] {
         assert_eq!(
             bare.pill(category),
             Style::default().add_modifier(Modifier::REVERSED)
@@ -640,11 +635,7 @@ fn metadata_glyphs_resolve_and_keep_their_defaults() {
 #[test]
 fn pill_glyphs_resolve_and_keep_their_defaults() {
     let bare = parse("", Mode::Dark).unwrap();
-    for (category, glyph) in [
-        (PillCategory::Feelings, '♥'),
-        (PillCategory::People, '@'),
-        (PillCategory::Activities, '◆'),
-    ] {
+    for (category, glyph) in [(PillCategory::Feelings, '♥'), (PillCategory::People, '@')] {
         assert_eq!(bare.pill_glyph(category), glyph, "{category:?}");
     }
 
@@ -1220,5 +1211,15 @@ fn legacy_tags_theme_keys_still_parse() {
     )
     .unwrap();
     assert_eq!(theme.pill_glyph(PillCategory::People), '@');
-    assert_eq!(theme.pill_glyph(PillCategory::Activities), '◆');
+}
+
+#[test]
+fn legacy_activities_theme_keys_still_parse() {
+    let theme = parse(
+        "[metadata.pills]\nstyle = \"bg\"\nactivities = { fg = \"#101010\", bg = \"#aabbcc\" }\n\
+         [metadata.glyphs]\nactivities = \"◆\"\n",
+        Mode::Dark,
+    )
+    .unwrap();
+    assert_eq!(theme.pill_glyph(PillCategory::People), '@');
 }

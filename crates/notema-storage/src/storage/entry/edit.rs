@@ -191,9 +191,6 @@ fn changed_metadata_fields(original: &Metadata, current: &Metadata) -> Vec<Metad
     if current.people != original.people {
         fields.push(MetadataField::People(current.people.clone()));
     }
-    if current.activities != original.activities {
-        fields.push(MetadataField::Activities(current.activities.clone()));
-    }
     if current.feelings != original.feelings {
         fields.push(MetadataField::Feelings(current.feelings.clone()));
     }

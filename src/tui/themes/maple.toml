@@ -88,4 +88,3 @@ error       = { dark = "#c0483f", light = "#8a2f27" }
 style      = "bg"
 feelings   = { fg = { dark = "#9c8579", light = "#8a6f5f" }, bg = { dark = "#3f322c", light = "#dbcabd" } }
 people     = { fg = { dark = "#6f92a8", light = "#365f78" }, bg = { dark = "#343538", light = "#cac7c2" } }
-activities = { fg = { dark = "#8a9a5e", light = "#5c6b2a" }, bg = { dark = "#3a3726", light = "#d2c9b2" } }

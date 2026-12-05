@@ -149,7 +149,6 @@ const HELP_SECTIONS: [(&str, &[(&str, &str)]); 6] = [
         "Metadata",
         &[
             ("p", "People"),
-            ("a", "Activities"),
             ("f", "Feelings"),
             ("m", "Mood"),
             ("l", "Location"),
@@ -182,7 +181,6 @@ const SEARCH_SECTIONS: [(&str, &[(&str, &str)]); 5] = [
         "Filters",
         &[
             ("people:", "Person contains…"),
-            ("activities:", "Activity contains…"),
             ("feelings:", "Feeling or alias contains…"),
             ("location:", "Place, all words match"),
             ("mood:", "Exact score -5 to 5"),
@@ -214,7 +212,7 @@ const SEARCH_SECTIONS: [(&str, &[(&str, &str)]); 5] = [
     (
         "Combine",
         &[
-            ("people:x; activities:y", "Every filter matches"),
+            ("people:x; mood:2", "Every filter matches"),
             ("people:x+y", "All values match"),
             ("people:x|y", "Any value matches"),
             ("people:x+y|z", "x and (y or z)"),

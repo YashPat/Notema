@@ -280,7 +280,6 @@ pub(super) fn key_to_action(
 fn metadata_menu_letter_action(key: KeyEvent) -> Option<Action> {
     Some(match key.code {
         KeyCode::Char('p') => Action::Metadata(MetadataAction::BeginEdit(MetadataKind::People)),
-        KeyCode::Char('a') => Action::Metadata(MetadataAction::BeginEdit(MetadataKind::Activities)),
         KeyCode::Char('f') => Action::Metadata(MetadataAction::BeginFeelings),
         KeyCode::Char('m') => Action::Metadata(MetadataAction::BeginMood),
         KeyCode::Char('l') => Action::Location(LocationAction::BeginEdit),
@@ -531,9 +530,6 @@ fn browse_key_to_action(app: &AppModel, key: KeyEvent, reader_available: bool) -
         KeyCode::Char('p') if app.can_act_on_selected_entry() => Some(Action::Metadata(
             MetadataAction::BeginEdit(MetadataKind::People),
         )),
-        KeyCode::Char('a') if app.can_act_on_selected_entry() => Some(Action::Metadata(
-            MetadataAction::BeginEdit(MetadataKind::Activities),
-        )),
         KeyCode::Char('f') if app.can_act_on_selected_entry() => {
             Some(Action::Metadata(MetadataAction::BeginFeelings))
         }
@@ -592,9 +588,6 @@ fn reader_key_to_action(app: &AppModel, key: KeyEvent) -> Option<Action> {
         KeyCode::Char('d') => Some(Action::Browser(BrowserAction::BeginDelete)),
         KeyCode::Char('p') => Some(Action::Metadata(MetadataAction::BeginEdit(
             MetadataKind::People,
-        ))),
-        KeyCode::Char('a') => Some(Action::Metadata(MetadataAction::BeginEdit(
-            MetadataKind::Activities,
         ))),
         KeyCode::Char('f') => Some(Action::Metadata(MetadataAction::BeginFeelings)),
         KeyCode::Char('m') => Some(Action::Metadata(MetadataAction::BeginMood)),

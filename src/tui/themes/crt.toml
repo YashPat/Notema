@@ -89,7 +89,6 @@ sunset    = "v"
 aqi       = "!"
 pollen    = "%"
 feelings  = "*"
-activities = "+"
 
 [metadata.glyphs.weather]
 clear        = "o"

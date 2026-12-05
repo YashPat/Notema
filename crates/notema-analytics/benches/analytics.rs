@@ -36,7 +36,6 @@ fn corpus(size: usize) -> Vec<Entry> {
                 created_at: Some(Timestamp::parse(created.timestamp().to_string())),
                 edited_at: None,
                 preview: "Representative journal entry".to_string(),
-                activities: vec![format!("activity-{}", index % 12)],
                 feelings: vec![format!("feeling-{}", index % 8)],
                 people: vec![format!("person-{}", index % 20)],
                 mood: Some(i8::try_from(index % 11).unwrap() - 5),

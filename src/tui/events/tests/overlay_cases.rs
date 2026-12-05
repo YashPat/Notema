@@ -895,9 +895,8 @@ fn metadata_menu_click_maps_every_row_to_its_action() {
     assert!(matches!(app.overlay, Overlay::MetadataMenu));
     let area = Rect::new(0, 0, 80, 24);
 
-    let expected: [Action; 5] = [
+    let expected: [Action; 4] = [
         Action::Metadata(MetadataAction::BeginEdit(MetadataKind::People)),
-        Action::Metadata(MetadataAction::BeginEdit(MetadataKind::Activities)),
         Action::Metadata(MetadataAction::BeginFeelings),
         Action::Metadata(MetadataAction::BeginMood),
         Action::Location(LocationAction::BeginEdit),

@@ -75,8 +75,7 @@ impl AppModel {
         let body = entry.body.clone();
         self.replace_entry_from_disk(entry);
 
-        let known_activities = known_names(self, MetadataKind::Activities);
-        let prompt = autofill_prompt(&body, &current, &known_activities);
+        let prompt = autofill_prompt(&body, &current);
         let model = chat_model(&self.services.config.model);
         let cancel = Arc::new(AtomicBool::new(false));
         let request = AutofillRequest {
@@ -223,18 +222,8 @@ impl AppModel {
             return WriteAutofill::Changed;
         }
         let known_people = known_names(self, MetadataKind::People);
-        let known_activities = known_names(self, MetadataKind::Activities);
-        let decision = decide_autofill(
-            &current_fields(&entry),
-            text,
-            &known_people,
-            &known_activities,
-        );
-        if decision.feelings.is_none()
-            && decision.people.is_none()
-            && decision.activities.is_none()
-            && decision.mood.is_none()
-        {
+        let decision = decide_autofill(&current_fields(&entry), text, &known_people);
+        if decision.feelings.is_none() && decision.people.is_none() && decision.mood.is_none() {
             return WriteAutofill::Failed {
                 info: decision.outcome == NOTHING_TO_ADD,
                 message: decision.outcome,
@@ -248,9 +237,6 @@ impl AppModel {
         }
         if let Some(people) = decision.people {
             metadata.people = people;
-        }
-        if let Some(activities) = decision.activities {
-            metadata.activities = activities;
         }
         if let Some(mood) = decision.mood {
             metadata.mood = Some(mood);
@@ -379,17 +365,13 @@ fn autofill_toast(prefix: &str, message: &str) -> String {
 }
 
 fn has_empty_field(entry: &Entry) -> bool {
-    entry.feelings.is_empty()
-        || entry.people.is_empty()
-        || entry.activities.is_empty()
-        || entry.mood.is_none()
+    entry.feelings.is_empty() || entry.people.is_empty() || entry.mood.is_none()
 }
 
 fn current_fields(entry: &Entry) -> CurrentFields {
     CurrentFields {
         feelings: entry.feelings.clone(),
         people: entry.people.clone(),
-        activities: entry.activities.clone(),
         mood: entry.mood,
     }
 }
@@ -496,7 +478,7 @@ mod tests {
         AutofillResult {
             id: id.to_string(),
             assistant: Some(Ok(
-                r#"{"feelings":[],"people":["Sam"],"activities":[],"mood":null}"#.to_string(),
+                r#"{"feelings":[],"people":["Sam"],"mood":null}"#.to_string()
             )),
         }
     }
@@ -592,7 +574,6 @@ mod tests {
         let entry = app.resolved_selected_entry().unwrap();
         assert_eq!(entry.people, ["Sam".to_string()]);
         assert!(entry.feelings.is_empty());
-        assert!(entry.activities.is_empty());
         assert_eq!(entry.mood, None);
         assert!(!app.autofill.is_tracked(&id));
         let toast = app.toasts.items().last().unwrap();
@@ -623,9 +604,7 @@ mod tests {
 
         assert!(app.apply_autofill_reply(AutofillResult {
             id: id.clone(),
-            assistant: Some(Ok(
-                r#"{"feelings":[],"people":[],"activities":[],"mood":null}"#.to_string(),
-            )),
+            assistant: Some(Ok(r#"{"feelings":[],"people":[],"mood":null}"#.to_string(),)),
         }));
 
         let entry = app.resolved_selected_entry().unwrap();
@@ -711,11 +690,9 @@ mod tests {
         let mut app = app_with_entry();
         park_selected(&mut app);
         let people = vec!["Sam".to_string()];
-        let activities = vec!["walk".to_string()];
         let feelings = vec!["calm".to_string()];
         let values = EntryMetadataValues {
             people: &people,
-            activities: &activities,
             feelings: &feelings,
             mood: Some(0),
             environment: &[],

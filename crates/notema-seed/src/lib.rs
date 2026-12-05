@@ -60,19 +60,6 @@ const PEOPLE: &[&str] = &[
     "Alice", "Bob", "Carla", "David", "Emma", "Frank", "Grace", "Hana", "Ivan", "Julia",
 ];
 
-const ACTIVITIES: &[&str] = &[
-    "running",
-    "reading",
-    "coding",
-    "cooking",
-    "a meeting",
-    "a long walk",
-    "cycling",
-    "writing",
-    "meditation",
-    "gaming",
-];
-
 const POSITIVE_TITLES: &[&str] = &[
     "Small wins",
     "A good conversation",
@@ -315,7 +302,6 @@ fn random_metadata(
         .collect();
     Metadata {
         people: sample(rng, PEOPLE, 0, 2),
-        activities: sample(rng, ACTIVITIES, 0, 2),
         feelings,
         mood: Some(mood_score),
         starred: rng.random_bool(star_probability(target)),

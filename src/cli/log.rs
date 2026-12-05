@@ -52,7 +52,6 @@ pub(super) fn run(cli: &Cli, args: &LogArgs, stdin_is_pipe: bool) -> AppResult<(
     }
 
     let people = comma_separated_values(&args.person);
-    let activities = comma_separated_values(&args.activity);
     let feelings = validate_feelings(
         args.feeling
             .iter()
@@ -86,7 +85,6 @@ pub(super) fn run(cli: &Cli, args: &LogArgs, stdin_is_pipe: bool) -> AppResult<(
 
     let metadata = Metadata {
         people,
-        activities,
         feelings,
         mood,
         starred: false,
@@ -201,8 +199,6 @@ fn asset_report_message(report: &notema_storage::AssetReport) -> String {
 fn first_interactive_only_flag(args: &LogArgs) -> Option<&'static str> {
     if !args.person.is_empty() {
         Some("--person")
-    } else if !args.activity.is_empty() {
-        Some("--activity")
     } else if !args.feeling.is_empty() {
         Some("--feeling")
     } else if args.mood.is_some() {

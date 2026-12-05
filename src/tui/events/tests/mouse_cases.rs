@@ -908,28 +908,28 @@ fn clicking_into_an_earlier_filter_retargets_the_suggestions() {
         fs::create_dir_all(&dir).unwrap();
         fs::write(
             dir.join("a.md"),
-            "+++\nschema_version = 1\n\n[entry]\nactivities = [\"apple\"]\npeople = [\"Bob\"]\n\n[time]\ncreated_at = \"2026-07-01T10:00:00+02:00\"\n+++\n\nbody\n",
+            "+++\nschema_version = 1\n\n[entry]\npeople = [\"apple\", \"Bob\"]\n\n[time]\ncreated_at = \"2026-07-01T10:00:00+02:00\"\n+++\n\nbody\n",
         )
         .unwrap();
     });
     app.begin_search();
-    for ch in "activities:app; people:bo".chars() {
+    for ch in "people:app; people:bo".chars() {
         app.search_input_key(key(KeyCode::Char(ch)));
     }
     assert_eq!(
         app.search.suggestions.row(0).unwrap().search_value,
         "Bob",
-        "the caret is in the people value"
+        "the caret is in the second people value"
     );
 
-    // Click back into the `app` fragment: `activities:app` puts it at columns 11..14.
+    // Click back into the `app` fragment: `people:app` puts it at columns 7..10.
     let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, 30)).unwrap();
     dispatch_action(
         &mut terminal,
         &mut app,
         Action::Mouse(action::MouseAction::TextFieldPress {
             target: action::TextFieldId::Search,
-            column: 12,
+            column: 8,
         }),
     )
     .unwrap();
@@ -937,10 +937,10 @@ fn clicking_into_an_earlier_filter_retargets_the_suggestions() {
     assert_eq!(
         app.search.suggestions.row(0).unwrap().search_value,
         "apple",
-        "the rows follow the caret into the activities value"
+        "the rows follow the caret into the first value"
     );
     app.commit_suggestion(0);
-    assert_eq!(app.search.query.as_str(), "activities:\"apple\"; people:bo");
+    assert_eq!(app.search.query.as_str(), "people:\"apple\"; people:bo");
 }
 
 /// The suggestion list hangs over the entry rows and is not an overlay, so it has

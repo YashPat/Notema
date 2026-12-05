@@ -13,7 +13,6 @@ use crate::tui::{
 pub(crate) fn metadata_values(entry: &Entry, kind: MetadataKind) -> &[String] {
     match kind {
         MetadataKind::People => &entry.people,
-        MetadataKind::Activities => &entry.activities,
     }
 }
 
@@ -89,10 +88,6 @@ impl AppModel {
         self.begin_edit_metadata(MetadataKind::People);
     }
 
-    pub(crate) fn begin_edit_activities(&mut self) {
-        self.begin_edit_metadata(MetadataKind::Activities);
-    }
-
     fn begin_edit_metadata(&mut self, kind: MetadataKind) {
         if self.editor.is_none() && !self.allow_selected_entry_edit() {
             return;
@@ -112,10 +107,6 @@ impl AppModel {
 
     pub(crate) fn begin_people_search(&mut self, person: &str) {
         self.begin_metadata_search(MetadataKind::People, person);
-    }
-
-    pub(crate) fn begin_activity_search(&mut self, activity: &str) {
-        self.begin_metadata_search(MetadataKind::Activities, activity);
     }
 
     fn begin_metadata_search(&mut self, kind: MetadataKind, value: &str) {

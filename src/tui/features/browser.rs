@@ -41,7 +41,6 @@ fn ensure_pixel_row_visible(
 /// assembly and borrow it as [`crate::tui::render::EntryMetadataValues`].
 pub(crate) struct SelectedEntryMetadata {
     people: Vec<String>,
-    activities: Vec<String>,
     feelings: Vec<String>,
     mood: Option<i8>,
     environment: Vec<crate::tui::env_strip::EnvItem>,
@@ -51,7 +50,6 @@ impl SelectedEntryMetadata {
     pub(crate) fn values(&self) -> crate::tui::render::EntryMetadataValues<'_> {
         crate::tui::render::EntryMetadataValues {
             people: &self.people,
-            activities: &self.activities,
             feelings: &self.feelings,
             mood: self.mood,
             environment: &self.environment,
@@ -475,10 +473,6 @@ impl AppModel {
         self.selected_entry_metadata(MetadataKind::People)
     }
 
-    pub(crate) fn selected_entry_activities(&self) -> Vec<String> {
-        self.selected_entry_metadata(MetadataKind::Activities)
-    }
-
     pub(crate) fn selected_entry_metadata(&self, kind: MetadataKind) -> Vec<String> {
         self.resolved_selected_entry()
             .map(|entry| metadata_values(entry, kind).to_vec())
@@ -516,7 +510,6 @@ impl AppModel {
     pub(crate) fn selected_entry_metadata_values(&self) -> SelectedEntryMetadata {
         SelectedEntryMetadata {
             people: self.selected_entry_people(),
-            activities: self.selected_entry_activities(),
             feelings: self.selected_entry_feelings(),
             mood: self.selected_entry_mood(),
             environment: self.selected_entry_env_items(),

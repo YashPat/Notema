@@ -277,9 +277,6 @@ struct LogArgs {
     #[arg(long, value_name = "NAME")]
     person: Vec<String>,
 
-    #[arg(long, value_name = "ACTIVITY")]
-    activity: Vec<String>,
-
     #[arg(long, value_name = "LABEL")]
     feeling: Vec<String>,
 

@@ -1,11 +1,11 @@
 //! Styling for the search field's own text.
 //!
 //! The query box holds a small language. These spans colour what the parser
-//! *recognised*, so a mistyped `tag:` is distinguishable from a working `activities:`
+//! *recognised*, so a mistyped `tag:` is distinguishable from a working `people:`
 //! while typing rather than only once the results come back.
 //!
 //! A quoted facet value draws as a pill. The chip is not a new kind of thing in
-//! the query — it is how `activities:"apple"` looks — so the render stays a function
+//! the query — it is how `people:"apple"` looks — so the render stays a function
 //! of the text alone: delete either quote and the pill dissolves.
 //!
 //! Output is `(start_byte, end_byte, Style)` for `TextArea::set_syntax_spans`
@@ -99,7 +99,6 @@ pub(super) fn query_styling(theme: &Theme, query: &str) -> QueryStyling {
 fn pill_category(prefix: Prefix) -> Option<PillCategory> {
     match prefix {
         Prefix::People => Some(PillCategory::People),
-        Prefix::Activities => Some(PillCategory::Activities),
         Prefix::Feelings => Some(PillCategory::Feelings),
         Prefix::Star | Prefix::Location | Prefix::Mood | Prefix::Date(_) => None,
     }
@@ -147,8 +146,8 @@ mod tests {
     #[test]
     fn a_recognised_prefix_is_styled_and_a_mistyped_one_is_not() {
         let theme = coloured();
-        assert_eq!(styled(&theme, "activities:work"), vec!["activities:"]);
-        // The whole point: one `s` short, and nothing lights up.
+        assert_eq!(styled(&theme, "people:work"), vec!["people:"]);
+        // The whole point: a near miss, and nothing lights up.
         assert!(styled(&theme, "tag:work").is_empty());
         assert!(styled(&theme, "Tags:work").is_empty());
     }
@@ -157,8 +156,8 @@ mod tests {
     fn operators_and_separators_are_styled_under_a_prefix() {
         let theme = coloured();
         assert_eq!(
-            styled(&theme, "activities:a+b|c; people:d"),
-            vec!["activities:", "+", "|", ";", "people:"]
+            styled(&theme, "people:a+b|c; people:d"),
+            vec!["people:", "+", "|", ";", "people:"]
         );
         // In full text the same characters are just characters.
         assert!(styled(&theme, "a+b|c").is_empty());
@@ -169,16 +168,13 @@ mod tests {
         // The `+` is inside the value, so it is a character rather than an
         // operator — the whole quoted run is one pill, and nothing splits it.
         assert_eq!(
-            styled(&coloured(), "activities:\"a+b\""),
-            vec!["activities:", "\"a+b\""]
+            styled(&coloured(), "people:\"a+b\""),
+            vec!["people:", "\"a+b\""]
         );
         // A bracket theme carries the pill in its glyphs and has no syntax
         // palette, so it marks only the prefix — the `+` inside the quoted value
         // is still never an operator span.
-        assert_eq!(
-            styled(&bracket(), "activities:\"a+b\""),
-            vec!["activities:"]
-        );
+        assert_eq!(styled(&bracket(), "people:\"a+b\""), vec!["people:"]);
     }
 
     /// The style each grammar slice of `query` carries, in text order.
@@ -198,10 +194,10 @@ mod tests {
         // a foreground — the field's own ink shows through.
         let plain = Theme::terminal_default();
         assert_eq!(
-            grammar(&plain, "activities:a+b; x"),
+            grammar(&plain, "people:a+b; x"),
             vec![
                 (
-                    "activities:".to_string(),
+                    "people:".to_string(),
                     Style::new().add_modifier(Modifier::BOLD)
                 ),
                 ("+".to_string(), Style::new().add_modifier(Modifier::DIM)),
@@ -210,7 +206,7 @@ mod tests {
         );
         // Pills are not syntax colour, so they survive on a plain theme — as
         // reversed text, exactly as the reader draws a chip there.
-        assert!(!query_styling(&plain, "activities:\"a\"").spans.is_empty());
+        assert!(!query_styling(&plain, "people:\"a\"").spans.is_empty());
     }
 
     /// The end of the chain: the monochrome styles survive the widget and land on
@@ -222,7 +218,7 @@ mod tests {
         use ratatui::{Terminal, backend::TestBackend};
 
         let theme = Theme::terminal_default();
-        let mut input = TextInput::from("activities:a+b; x".to_string());
+        let mut input = TextInput::from("people:a+b; x".to_string());
         let spans = query_styling(&theme, input.as_str()).spans;
         input.set_syntax_spans(vec![spans]);
 
@@ -232,14 +228,14 @@ mod tests {
         let buffer = term.backend().buffer();
         let modifier = |col: u16| buffer[(col, 0u16)].modifier;
 
-        // `activities:` is bold; the connective `+` and `;` are dim; the value is neither.
-        for col in 0..=10 {
+        // `people:` is bold; the connective `+` and `;` are dim; the value is neither.
+        for col in 0..=6 {
             assert!(modifier(col).contains(Modifier::BOLD), "col {col} bold");
             assert!(!modifier(col).contains(Modifier::DIM), "col {col} not dim");
         }
-        assert!(modifier(12).contains(Modifier::DIM), "+ dim"); // the `+`
-        assert!(modifier(14).contains(Modifier::DIM), "; dim"); // the `;`
-        for col in [11u16, 13, 16] {
+        assert!(modifier(8).contains(Modifier::DIM), "+ dim"); // the `+`
+        assert!(modifier(10).contains(Modifier::DIM), "; dim"); // the `;`
+        for col in [7u16, 9, 12] {
             let m = modifier(col);
             assert!(
                 !m.contains(Modifier::BOLD) && !m.contains(Modifier::DIM),
@@ -253,7 +249,7 @@ mod tests {
         // The dim/bold-only fallback is the unset-colour branch only: a theme that
         // colours these categories keeps its exact look, so the connective spans
         // carry no dim.
-        for (_, style) in grammar(&coloured(), "activities:a+b|c; x") {
+        for (_, style) in grammar(&coloured(), "people:a+b|c; x") {
             assert!(!style.add_modifier.contains(Modifier::DIM));
         }
     }
@@ -261,15 +257,15 @@ mod tests {
     #[test]
     fn a_balanced_quoted_facet_value_draws_as_a_pill() {
         let theme = bracket();
-        assert_eq!(drawn(&theme, "activities:\"apple\""), "activities:[apple]");
+        assert_eq!(drawn(&theme, "people:\"apple\""), "people:[apple]");
         assert_eq!(
-            drawn(&theme, "activities:\"apple\"+\"banana\""),
-            "activities:[apple]+[banana]"
+            drawn(&theme, "people:\"apple\"+\"banana\""),
+            "people:[apple]+[banana]"
         );
         // Under the default look the delimiters go blank and the run inverts.
         assert_eq!(
-            drawn(&Theme::terminal_default(), "activities:\"a\""),
-            "activities: a "
+            drawn(&Theme::terminal_default(), "people:\"a\""),
+            "people: a "
         );
     }
 
@@ -277,9 +273,9 @@ mod tests {
     #[test]
     fn deleting_either_delimiter_brings_the_quote_back() {
         let theme = bracket();
-        assert_eq!(drawn(&theme, "activities:\"apple"), "activities:\"apple");
-        assert_eq!(drawn(&theme, "activities:apple\""), "activities:apple\"");
-        assert_eq!(drawn(&theme, "activities:\"apple\""), "activities:[apple]");
+        assert_eq!(drawn(&theme, "people:\"apple"), "people:\"apple");
+        assert_eq!(drawn(&theme, "people:apple\""), "people:apple\"");
+        assert_eq!(drawn(&theme, "people:\"apple\""), "people:[apple]");
     }
 
     /// The pill's reach is the parser's reach. Deleting apple's closing quote
@@ -288,19 +284,15 @@ mod tests {
     #[test]
     fn an_unbalanced_quote_draws_one_pill_over_the_operator() {
         assert_eq!(
-            drawn(&bracket(), "activities:\"apple+\"banana\""),
-            "activities:[apple+\"banana]"
+            drawn(&bracket(), "people:\"apple+\"banana\""),
+            "people:[apple+\"banana]"
         );
     }
 
     #[test]
     fn only_the_four_facet_prefixes_get_a_pill() {
         let theme = bracket();
-        for query in [
-            "people:\"alice\"",
-            "activities:\"run\"",
-            "feelings:\"calm\"",
-        ] {
+        for query in ["people:\"alice\"", "people:\"run\"", "feelings:\"calm\""] {
             assert!(drawn(&theme, query).contains('['), "{query}");
         }
         // These match their value the same quoted or not, so a hand-typed pair
@@ -322,8 +314,8 @@ mod tests {
         // Only the outer pair is a delimiter. Reclaiming the inner column would
         // be the width remapping this whole design avoids.
         assert_eq!(
-            drawn(&bracket(), "activities:\"say \"\"hi\"\"\""),
-            "activities:[say \"\"hi\"\"]"
+            drawn(&bracket(), "people:\"say \"\"hi\"\"\""),
+            "people:[say \"\"hi\"\"]"
         );
     }
 
@@ -380,9 +372,9 @@ mod tests {
     #[test]
     fn a_multibyte_value_substitutes_only_its_delimiters() {
         let theme = bracket();
-        assert_eq!(drawn(&theme, "activities:\"Ärger\""), "activities:[Ärger]");
-        for (offset, _) in query_styling(&theme, "activities:\"Ärger\"").substitutions {
-            assert_eq!(&"activities:\"Ärger\""[offset..offset + 1], "\"");
+        assert_eq!(drawn(&theme, "people:\"Ärger\""), "people:[Ärger]");
+        for (offset, _) in query_styling(&theme, "people:\"Ärger\"").substitutions {
+            assert_eq!(&"people:\"Ärger\""[offset..offset + 1], "\"");
         }
     }
 }

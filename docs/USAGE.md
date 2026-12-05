@@ -18,7 +18,7 @@ on macOS), overridable with `$XDG_CONFIG_HOME` or `--config <DIR>`.
 ```bash
 notema log "Shipped the release" \
   --journal work \
-  --person Alice --activity coding \
+  --person Alice \
   --feeling proud,focused \
   --mood 3 \
   --location "Berlin"
@@ -39,8 +39,7 @@ it.
 entry matches. A `prefix:` narrows it to one field:
 
 ```
-people:Alice        activities:coding
-feelings:proud      location:Berlin     mood:3            star:true
+people:Alice        feelings:proud      location:Berlin     mood:3            star:true
 ```
 
 Dates are written year-first, so each component you add narrows the range:
@@ -64,36 +63,36 @@ date:2026-*-25      the 25th of every month in 2026
 Because an open component recurs, it has no single span for `before:`/`after:` to
 compare against — those two take a fixed date.
 
-Chain filters with `;` to require all of them. `people:`, `activities:`,
-and `feelings:` take several values: `+` requires all of them and `|` accepts any.
+Chain filters with `;` to require all of them. `people:` and `feelings:` take
+several values: `+` requires all of them and `|` accepts any.
 `+` binds looser, so `a+b|c` means a and (b or c):
 
 ```
-people:alice+bob; activities:coding     both people, and coding
-activities:berlin|paris                 either activity
+people:alice+bob; feelings:proud       both people, and proud
+people:alice|bob                        either person
 after:2025-01; before:2025-06           a bounded range
-beach; activities:travel                full-text "beach" and the travel activity
+beach; people:alice                     full-text "beach" with Alice
 ```
 
 A prefix-less piece is a full-text search AND-ed with the filters, so it also
 supplies the ranking. Only `;`, `+`, and `|` are structural, and only where the
 prefix takes them — values keep everything else (`location:Berlin, Germany`).
 
-`people:`, `activities:` and `feelings:` match a bare value anywhere in
+`people:` and `feelings:` match a bare value anywhere in
 the field, which is what keeps the list narrowing as you type. Quote it to mean
 that value and nothing else, and to carry a `;`, `+`, or `|` literally:
 
 ```
-activities:app            app, apple, and pineapple
-activities:"app"          the activity app
-activities:"C++"          the activity C++, not "C" and "+"
-activities:"Berlin; Mitte"
-activities:"say ""hi"""   a quote inside a quoted value is written twice
+people:ann                Ann, Anna, and Joanne
+people:"Ann"              Ann alone
+people:"Ann+Bo"           the person Ann+Bo, not Ann and Bo
+people:"Smith; Jo"
+people:"Jo ""JJ"" Lee"    a quote inside a quoted value is written twice
 ```
 
 The pair is what makes a value exact, so an opening quote on its own is still the
-value you are typing: `activities:"app` finds the same entries `activities:app` does, and the
-closing quote narrows them to the one activity.
+value you are typing: `people:"ann` finds the same entries `people:ann` does, and
+the closing quote narrows them to the one person.
 
 `location:` is not exact either way: a place contains the places around it, so
 `location:Germany` finds every entry in it. It takes `|` but not `+` — an entry

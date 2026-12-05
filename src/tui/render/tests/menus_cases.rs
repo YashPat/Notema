@@ -43,10 +43,10 @@ fn editor_metadata_menu_registers_row_and_close_regions() {
         draw_app(frame, &mut app, &mut view)
     });
 
-    // Every menu row (people/activities/feelings/mood/location) and the
+    // Every menu row (people/feelings/mood/location) and the
     // close footer must be resolvable through the interaction map — this is
     // what the mouse click path dispatches from.
-    let mut seen = [false; 5];
+    let mut seen = [false; 4];
     let mut close = false;
     for row in 0..area.height {
         for col in 0..area.width {
@@ -54,7 +54,7 @@ fn editor_metadata_menu_registers_row_and_close_regions() {
                 Some(InteractionKind::DialogRow {
                     dialog: DialogId::EditorMetadataMenu,
                     index,
-                }) if *index < 5 => seen[*index] = true,
+                }) if *index < 4 => seen[*index] = true,
                 Some(InteractionKind::Hint(crate::tui::render::HintId::CancelOverlay)) => {
                     close = true
                 }
@@ -62,7 +62,7 @@ fn editor_metadata_menu_registers_row_and_close_regions() {
             }
         }
     }
-    assert_eq!(seen, [true; 5], "all five menu rows registered");
+    assert_eq!(seen, [true; 4], "all four menu rows registered");
     assert!(close, "close footer registered");
 }
 

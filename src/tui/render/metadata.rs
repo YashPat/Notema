@@ -22,7 +22,6 @@ use crate::tui::{
 #[derive(Clone)]
 pub(super) struct EntryMetadata<'a> {
     people: &'a [String],
-    activities: &'a [String],
     feelings: &'a [String],
     mood: Option<i8>,
     /// The environment strip's items: location-only without context tables, the
@@ -49,7 +48,6 @@ impl<'a> EntryMetadata<'a> {
         );
         Self {
             people: &metadata.people,
-            activities: &metadata.activities,
             feelings: &metadata.feelings,
             mood: metadata.mood,
             env,
@@ -59,7 +57,6 @@ impl<'a> EntryMetadata<'a> {
     pub(super) fn values(&self) -> EntryMetadataValues<'_> {
         EntryMetadataValues {
             people: self.people,
-            activities: self.activities,
             feelings: self.feelings,
             mood: self.mood,
             environment: &self.env,
@@ -173,7 +170,6 @@ pub(super) fn metadata_section_lines(
         && metadata.mood.is_none()
         && metadata.feelings.is_empty()
         && metadata.people.is_empty()
-        && metadata.activities.is_empty()
         && metadata.env.is_empty()
     {
         return Vec::new();

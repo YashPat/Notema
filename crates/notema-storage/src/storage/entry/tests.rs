@@ -336,7 +336,6 @@ fn entry_tags_read_toml_list() {
 
     let entry = read_entry("journal", &path, None).unwrap();
 
-    assert!(entry.activities.is_empty());
     assert!(entry.people.is_empty());
     assert_eq!(entry.preview, "Tagged");
 }
@@ -360,7 +359,6 @@ fn entry_feelings_read_known_values_only() {
 fn create_entry_writes_metadata() {
     let dir = tempdir().unwrap();
     let people = vec!["alex".to_string()];
-    let activities = vec!["programming".to_string(), "cycling".to_string()];
     let feelings = vec!["calm".to_string(), "focused".to_string()];
 
     let created = create_test_entry(
@@ -370,7 +368,6 @@ fn create_entry_writes_metadata() {
         "Some text",
         &Metadata {
             people: people.clone(),
-            activities: activities.clone(),
             feelings: feelings.clone(),
             mood: None,
             starred: false,
@@ -384,10 +381,6 @@ fn create_entry_writes_metadata() {
     assert_eq!(
         fields.as_ref().map(|f| f.metadata.people.clone()),
         Some(people)
-    );
-    assert_eq!(
-        fields.as_ref().map(|f| f.metadata.activities.clone()),
-        Some(activities)
     );
     assert_eq!(
         fields.as_ref().map(|f| f.metadata.feelings.clone()),

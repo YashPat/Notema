@@ -449,9 +449,6 @@ fn panel_click_action(
                     render::MetadataChip::People => {
                         MetadataSearchTarget::Metadata(MetadataKind::People)
                     }
-                    render::MetadataChip::Activities => {
-                        MetadataSearchTarget::Metadata(MetadataKind::Activities)
-                    }
                 };
                 return Some(Action::Mouse(MouseAction::MetadataSearch { kind, value }));
             }
@@ -644,9 +641,6 @@ pub(super) fn apply_mouse_action(
         MouseAction::MetadataSearch { kind, value } => match kind {
             MetadataSearchTarget::Feelings => app.begin_feeling_search(&value),
             MetadataSearchTarget::Metadata(MetadataKind::People) => app.begin_people_search(&value),
-            MetadataSearchTarget::Metadata(MetadataKind::Activities) => {
-                app.begin_activity_search(&value)
-            }
         },
         MouseAction::ScrollPanel {
             panel,
@@ -1133,9 +1127,6 @@ pub(super) fn hint_id_to_action(app: &AppModel, id: render::HintId) -> Option<Ac
         render::HintId::EditPeople if app.can_act_on_selected_entry() => Some(Action::Metadata(
             MetadataAction::BeginEdit(MetadataKind::People),
         )),
-        render::HintId::EditActivities if app.can_act_on_selected_entry() => Some(
-            Action::Metadata(MetadataAction::BeginEdit(MetadataKind::Activities)),
-        ),
         render::HintId::EditFeelings if app.can_act_on_selected_entry() => {
             Some(Action::Metadata(MetadataAction::BeginFeelings))
         }

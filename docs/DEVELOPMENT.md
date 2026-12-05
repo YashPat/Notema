@@ -102,16 +102,14 @@ above passes `--features bench`.
 Two corpus shapes, chosen per bench:
 
 - **Narrow** (`app_with_entries`) holds the vocabulary fixed — 30 tags, 20
-  people, 12 activities, no feelings, no locations — however large the corpus
-  gets. `render_frame` and `search` use it, and must keep using it — changing
+  people, no feelings, no locations — however large the corpus gets. `render_frame` and `search` use it, and must keep using it — changing
   the corpus under them rebases every number recorded so far.
 - **Wide** (`app_with_corpus(.., BenchCorpus::Wide)`) grows the vocabulary with
   the corpus, so paths that scale with the number of *distinct* values are
   actually exercised. The filter-browser lines use it and print their row count
   alongside the timing, since that row count is the vocabulary the timing is
   against. Feelings are the exception: the vocabulary is the fixed set of
-  canonical words, so that tab is bounded by construction — as is the picker's
-  Activities line, at 12 values in both corpora.
+  canonical words, so that tab is bounded by construction.
 
 The `filter_*` and `metadata_picker`/`location_picker` lines are two views of the
 same facets: the browser lists a facet to search by, the picker lists it to

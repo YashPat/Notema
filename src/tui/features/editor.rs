@@ -117,7 +117,6 @@ impl AppModel {
         match &self.editor {
             Some(editor) => match kind {
                 MetadataKind::People => editor.metadata.people.clone(),
-                MetadataKind::Activities => editor.metadata.activities.clone(),
             },
             None => self.selected_entry_metadata(kind),
         }
@@ -198,7 +197,6 @@ impl AppModel {
         };
         match kind {
             MetadataKind::People => editor.metadata.people = values.to_vec(),
-            MetadataKind::Activities => editor.metadata.activities = values.to_vec(),
         }
         self.toast(ToastVariant::Success, format!("{} set", kind.title()));
     }

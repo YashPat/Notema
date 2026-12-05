@@ -1,9 +1,8 @@
-//! The vocabulary of a scope: every distinct person, activity, feeling and
-//! place in it, with the number of entries carrying each.
+//! The vocabulary of a scope: every distinct person, feeling and place in it, with the number of entries carrying each.
 //!
 //! The filter browser lists these to search by and the search box offers them to
 //! complete with, so both read one set of rows ranked one way. A
-//! person/activity/feeling row launches an exact search for the value it
+//! person/feeling row launches an exact search for the value it
 //! shows, so its count is a [`FacetTally`] taken while walking the entries once —
 //! not a search per row. Place rows keep containment, because a place contains
 //! the places around it, so [`PlaceCounter`] answers them by address instead.
@@ -225,7 +224,6 @@ fn sort_by_count(rows: &mut [FilterRow]) {
 fn facet_values(entry: &Entry, tab: FilterTab) -> Option<&[String]> {
     match tab {
         FilterTab::People => Some(metadata_values(entry, MetadataKind::People)),
-        FilterTab::Activities => Some(metadata_values(entry, MetadataKind::Activities)),
         FilterTab::Feelings => Some(&entry.feelings),
         FilterTab::Locations => None,
     }
@@ -336,7 +334,6 @@ mod row_tests {
             created_at: None,
             edited_at: None,
             preview: String::new(),
-            activities: Vec::new(),
             feelings: Vec::new(),
             people: Vec::new(),
             mood: None,
@@ -370,7 +367,7 @@ mod row_tests {
     /// A fixture spanning two journals with every facet populated, plus one locked
     /// entry (whose "secret" tag must never surface).
     ///
-    /// The tags carry the shapes a row's value has to survive: one value holding
+    /// The people carry the shapes a row's value has to survive: one value holding
     /// another (`work`/`homework`), a casing pair both across entries and within
     /// one, a value with surrounding whitespace, and characters the query parser
     /// reads as structure — as does one place name. The feelings carry
@@ -379,15 +376,14 @@ mod row_tests {
     fn fixture_app() -> AppModel {
         let entries = vec![
             entry("work", |e| {
-                e.activities = strings(&["berlin", "work", "Work"]);
-                e.people = strings(&["Alice"]);
+                e.people = strings(&["Alice", "berlin", "work", "Work"]);
                 e.feelings = strings(&["happy"]);
                 e.mood = Some(3);
                 e.starred = true;
                 e.location = Some(place("Berlin", "Germany"));
             }),
             entry("work", |e| {
-                e.activities = strings(&["Berlin", "homework", "work"]);
+                e.people = strings(&["Berlin", "homework", "work"]);
                 e.feelings = strings(&["happy", "calm"]);
                 e.mood = Some(3);
                 e.location = Some(place("Berlin", "Germany"));
@@ -395,9 +391,15 @@ mod row_tests {
             entry("trips", |e| {
                 // Values holding characters the query parser reads as structure,
                 // plus one whose whitespace is part of the value.
-                e.activities =
-                    strings(&["berlin", "c++", "kreuzberg; mitte", "say \"hi\"", " work "]);
-                e.people = strings(&["alice", "Bob"]);
+                e.people = strings(&[
+                    "alice",
+                    "Bob",
+                    "berlin",
+                    "c++",
+                    "kreuzberg; mitte",
+                    "say \"hi\"",
+                    " work ",
+                ]);
                 e.feelings = strings(&["calm", "unhappy"]);
                 e.mood = Some(-2);
                 e.starred = true;
@@ -421,7 +423,7 @@ mod row_tests {
             }),
             entry("work", |e| {
                 e.encryption_state = EntryEncryptionState::EncryptedLocked;
-                e.activities = strings(&["secret"]);
+                e.people = strings(&["secret"]);
                 e.mood = Some(5);
                 e.location = Some(place("Hidden", "Nowhere"));
             }),
@@ -463,7 +465,7 @@ mod row_tests {
     #[test]
     fn all_journals_scope_counts_across_journals() {
         let app = fixture_app();
-        let tags = app.filter_rows(&SearchScope::AllJournals, FilterTab::Activities);
+        let tags = app.filter_rows(&SearchScope::AllJournals, FilterTab::People);
         // "berlin" is tagged on all three unlocked entries (two journals), folding
         // "Berlin"/"berlin" together; the most-frequent lowercase form wins.
         let berlin = tags
@@ -480,11 +482,14 @@ mod row_tests {
         let app = fixture_app();
         let scope = SearchScope::Journal("work".to_string());
         let people = app.filter_rows(&scope, FilterTab::People);
-        // Only "work" entries count: Alice (from the first entry); Bob/alice live in
-        // "trips" and are excluded.
-        assert_eq!(people.len(), 1);
-        assert_eq!(people[0].count, 1);
-        assert!(people[0].label.eq_ignore_ascii_case("alice"));
+        // Only "work" entries count: Alice from the first entry, not the "alice"
+        // and Bob who live in "trips".
+        let alice = people
+            .iter()
+            .find(|r| r.label.eq_ignore_ascii_case("alice"))
+            .expect("alice row");
+        assert_eq!(alice.count, 1);
+        assert!(!people.iter().any(|r| r.label == "Bob"));
     }
 
     /// The premise of the whole tab: a row selects the value it displays. `work`
@@ -494,7 +499,7 @@ mod row_tests {
     fn a_row_counts_its_value_and_not_the_ones_holding_it() {
         let mut app = fixture_app();
         let scope = SearchScope::AllJournals;
-        let rows = app.filter_rows(&scope, FilterTab::Activities);
+        let rows = app.filter_rows(&scope, FilterTab::People);
         let count_of = |label: &str| {
             rows.iter()
                 .find(|r| r.label == label)
@@ -512,7 +517,7 @@ mod row_tests {
         // results narrowing while it is being typed. It reaches all three unlocked
         // entries, where the `work` row reaches two.
         app.search.scope = scope.clone();
-        app.search.query.set_text("activities:work");
+        app.search.query.set_text("people:work");
         assert_eq!(app.search_results().len(), 3);
     }
 
@@ -543,7 +548,7 @@ mod row_tests {
     #[test]
     fn a_case_pair_is_one_row_and_an_entry_holding_both_counts_once() {
         let app = fixture_app();
-        let rows = app.filter_rows(&SearchScope::AllJournals, FilterTab::Activities);
+        let rows = app.filter_rows(&SearchScope::AllJournals, FilterTab::People);
         // `Work` and `work` fold together, and the most-used casing labels the row.
         let work: Vec<&FilterRow> = rows
             .iter()
@@ -560,8 +565,8 @@ mod row_tests {
     #[test]
     fn a_value_that_folds_to_nothing_gets_no_row() {
         let mut app = crate::tui::test_support::app_with_journals(&[]);
-        app.library.entries = vec![entry("work", |e| e.activities = strings(&["", "work"]))];
-        let rows = app.filter_rows(&SearchScope::AllJournals, FilterTab::Activities);
+        app.library.entries = vec![entry("work", |e| e.people = strings(&["", "work"]))];
+        let rows = app.filter_rows(&SearchScope::AllJournals, FilterTab::People);
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].label, "work");
     }
@@ -572,20 +577,15 @@ mod row_tests {
     fn a_non_ascii_case_pair_is_one_row() {
         let mut app = crate::tui::test_support::app_with_journals(&[]);
         app.library.entries = vec![
-            entry("work", |e| e.activities = strings(&["Ärger"])),
-            entry("work", |e| e.activities = strings(&["ärger"])),
+            entry("work", |e| e.people = strings(&["Ärger"])),
+            entry("work", |e| e.people = strings(&["ärger"])),
         ];
         let scope = SearchScope::AllJournals;
-        let rows = app.filter_rows(&scope, FilterTab::Activities);
+        let rows = app.filter_rows(&scope, FilterTab::People);
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].count, 2);
         assert_eq!(
-            search_count(
-                &mut app,
-                &scope,
-                FilterTab::Activities,
-                &rows[0].search_value
-            ),
+            search_count(&mut app, &scope, FilterTab::People, &rows[0].search_value),
             2
         );
     }

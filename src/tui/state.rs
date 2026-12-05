@@ -35,7 +35,7 @@ fn toast_lifetime(message: &str) -> Duration {
 const TOAST_CAP: usize = 4;
 
 /// Vertical scroll offsets for the panels that scroll their own body: the entry
-/// reader, and the insights panel's ranked-list tabs (People / Activities).
+/// reader, and the insights panel.
 #[derive(Default)]
 pub(crate) struct ScrollState {
     pub(crate) reader: u16,
@@ -88,7 +88,7 @@ pub(crate) enum HoverTarget {
         end: usize,
     },
     /// A clickable metadata chip in the pinned reader footer, by its flat index
-    /// in the pill flow (feelings, people, activities, tags).
+    /// in the pill flow (feelings, then people).
     MetadataChip(usize),
     /// The autofill button in the pinned reader metadata block.
     Autofill,
@@ -382,7 +382,6 @@ pub(crate) trait ListNav {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum MetadataKind {
     People,
-    Activities,
 }
 
 impl MetadataKind {
@@ -390,12 +389,11 @@ impl MetadataKind {
     /// names the one it wants, so this is gated with its only caller rather than
     /// left as an enumeration nothing enumerates.
     #[cfg(feature = "bench")]
-    pub(crate) const ALL: [MetadataKind; 2] = [Self::People, Self::Activities];
+    pub(crate) const ALL: [MetadataKind; 1] = [Self::People];
 
     pub(crate) fn title(self) -> &'static str {
         match self {
             MetadataKind::People => "People",
-            MetadataKind::Activities => "Activities",
         }
     }
 
@@ -403,7 +401,6 @@ impl MetadataKind {
     pub(crate) fn search_prefix(self) -> &'static str {
         match self {
             MetadataKind::People => Prefix::People,
-            MetadataKind::Activities => Prefix::Activities,
         }
         .token()
     }
@@ -820,9 +817,9 @@ pub(crate) enum Overlay {
     EditFeelings(Box<EditFeelingState>),
     EditMood(EditMoodState),
     EditDate(EditDateState),
-    /// The filter browser: a tabbed list of every tag/person/activity/feeling/
-    /// place value with post counts, launching a search on the chosen
-    /// row. Boxed — it caches all five tabs' value lists.
+    /// The filter browser: a tabbed list of every person/feeling/place value
+    /// with post counts, launching a search on the chosen row. Boxed — it caches
+    /// every tab's value list.
     Filter(Box<FilterState>),
     // Boxed: this state is much larger than the other variants (candidate/preset
     // lists), so keeping it behind a pointer keeps `Overlay` small.

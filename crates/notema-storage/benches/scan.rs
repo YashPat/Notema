@@ -98,7 +98,6 @@ fn entry_text(index: usize) -> String {
          [entry]\n\
          tags = [\"tag-{}\", \"tag-{}\"]\n\
          people = [\"person-{}\"]\n\
-         activities = [\"activity-{}\"]\n\
          mood = {}\n\n\
          [time]\n\
          created_at = \"2020-01-01T08:00:00+00:00\"\n\
@@ -112,7 +111,6 @@ fn entry_text(index: usize) -> String {
         index % 30,
         index % 15,
         index % 20,
-        index % 12,
         (index % 11) as i8 - 5,
     )
 }

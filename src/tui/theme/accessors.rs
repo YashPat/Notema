@@ -378,7 +378,6 @@ impl Theme {
             PillStyle::Bg => match category {
                 PillCategory::Feelings => self.metadata.pill_feelings,
                 PillCategory::People => self.metadata.pill_people,
-                PillCategory::Activities => self.metadata.pill_activities,
             },
         }
     }
@@ -389,7 +388,6 @@ impl Theme {
         match category {
             PillCategory::Feelings => self.metadata.glyphs.feelings,
             PillCategory::People => self.metadata.glyphs.people,
-            PillCategory::Activities => self.metadata.glyphs.activities,
         }
     }
 
@@ -496,7 +494,6 @@ impl Theme {
             ("md_highlight", self.md_highlight),
             ("pill_feelings", self.metadata.pill_feelings),
             ("pill_people", self.metadata.pill_people),
-            ("pill_activities", self.metadata.pill_activities),
             ("aqi_poor", self.metadata.aqi_poor),
             ("aqi_very_poor", self.metadata.aqi_very_poor),
             ("aqi_extremely_poor", self.metadata.aqi_extremely_poor),

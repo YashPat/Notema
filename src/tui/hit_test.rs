@@ -59,13 +59,12 @@ pub(crate) fn entry_index_at(
 }
 
 /// A clickable metadata chip in the entry view. Feelings is included alongside
-/// the free-form kinds because both are clickable, even though only people and
-/// activities share the editing machinery (`MetadataKind`).
+/// people because both are clickable, even though only people use the
+/// free-form editing machinery (`MetadataKind`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum MetadataChip {
     Feelings,
     People,
-    Activities,
 }
 
 /// Which metadata chip (if any) sits under the given point, and its value.
@@ -84,7 +83,6 @@ pub(crate) fn metadata_at_point(
     let chip = match category {
         PillCategory::Feelings => MetadataChip::Feelings,
         PillCategory::People => MetadataChip::People,
-        PillCategory::Activities => MetadataChip::Activities,
     };
     Some((chip, value))
 }

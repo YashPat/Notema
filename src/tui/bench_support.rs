@@ -36,8 +36,8 @@ fn metadata_kind(index: usize) -> MetadataKind {
 
 /// Which corpus shape [`app_with_corpus`] writes.
 pub enum BenchCorpus {
-    /// Fixed vocabulary — 30 tags, 20 people, 12 activities, no feelings, no
-    /// locations — regardless of corpus size. Exercises paths that scale with the
+    /// Fixed vocabulary — 30 tags, 20 people, no feelings, no locations —
+    /// regardless of corpus size. Exercises paths that scale with the
     /// *number of entries*.
     Narrow,
     /// Vocabulary that grows with the corpus, so paths that scale with the number
@@ -153,19 +153,14 @@ pub fn filter_tab_rows(app: &BenchApp, tab: usize) -> (&'static str, usize) {
     (tab.title(), rows.len())
 }
 
-/// Open the tag/people/activity picker — `metadata_partitioned` over every
+/// Open the people picker — `metadata_partitioned` over every
 /// loaded entry, plus the casing fold and the sort — and return its title and
 /// the number of values it offers. Leaves the overlay open for
 /// [`filter_metadata_picker`]; pair it with [`close_picker`] to repeat the call.
-///
-/// Activities are bounded by construction: both corpora write 12 of them, the
-/// way feelings are bounded for the filter browser. That line is here to show
-/// the fixed-vocabulary shape next to the growing ones, not because it scales.
 pub fn open_metadata_picker(app: &mut BenchApp, kind: usize) -> (&'static str, usize) {
     let kind = metadata_kind(kind);
     match kind {
         MetadataKind::People => app.0.begin_edit_people(),
-        MetadataKind::Activities => app.0.begin_edit_activities(),
     }
     let values = app
         .0
@@ -218,7 +213,7 @@ pub fn insights_analytics(app: &mut BenchApp) -> usize {
     app.0.nav.insights_scope = InsightsScope::All;
     app.0
         .cached_analytics()
-        .map_or(0, |analytics| analytics.correlations.activities.len())
+        .map_or(0, |analytics| analytics.correlations.people.len())
 }
 
 /// A reusable `TestBackend` terminal for [`editor_input`], built once so a
@@ -360,7 +355,6 @@ fn narrow_entry_text(index: usize) -> String {
          [entry]\n\
          people = [\"tag-{}\", \"tag-{}\"]\n\
          people = [\"person-{}\"]\n\
-         activities = [\"activity-{}\"]\n\
          mood = {}\n\n\
          [time]\n\
          created_at = \"2020-01-01T08:00:00+00:00\"\n\
@@ -374,7 +368,6 @@ fn narrow_entry_text(index: usize) -> String {
         index % 30,
         index % 15,
         index % 20,
-        index % 12,
         (index % 11) as i8 - 5,
     )
 }
@@ -406,7 +399,6 @@ fn wide_entry_text(index: usize, count: usize, vocabulary: &[&'static str]) -> S
          [entry]\n\
          people = [\"tag-{}\", \"topic-{}\"]\n\
          people = [\"person-{}\", \"contact-{}\"]\n\
-         activities = [\"activity-{}\"]\n\
          feelings = [\"{}\", \"{}\"]\n\
          mood = {}\n\n\
          [location]\n\
@@ -427,7 +419,6 @@ fn wide_entry_text(index: usize, count: usize, vocabulary: &[&'static str]) -> S
         index % topics,
         index % 20,
         index % contacts,
-        index % 12,
         vocabulary[index % vocabulary.len()],
         vocabulary[(index * 7 + 3) % vocabulary.len()],
         (index % 11) as i8 - 5,

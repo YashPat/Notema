@@ -331,7 +331,6 @@ fn filter_dialog_renders_across_sizes() {
     // The dialog is sized to the full tab strip, so every full label fits — even
     // the longest ("Locations") — without collapsing to shorter labels.
     assert!(text.contains("People"), "missing a tab label: {text}");
-    assert!(text.contains("Activities"), "missing a tab label: {text}");
     assert!(text.contains("Feelings"), "missing a tab label: {text}");
     assert!(
         text.contains("Locations"),

@@ -544,7 +544,7 @@ struct MetadataSection {
     glyphs: MetadataGlyphsSection,
 }
 
-/// How feelings/people/activities chips are drawn. Colors only apply to
+/// How feelings/people chips are drawn. Colors only apply to
 /// the `bg` style; `reversed` stays code-enforced (monochrome contract) and
 /// `bracket` is plain text.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -553,7 +553,10 @@ struct PillsSection {
     style: PillStyle,
     feelings: Option<StyleSpec>,
     people: Option<StyleSpec>,
-    activities: Option<StyleSpec>,
+    /// Accepted so a hand-edited theme that still names activities keeps
+    /// loading. The category is gone, so the value is ignored.
+    #[serde(rename = "activities")]
+    _activities: Option<StyleSpec>,
     /// Accepted so a hand-edited theme that still names tags keeps loading.
     /// The category is gone, so the value is ignored.
     #[allow(dead_code)]
@@ -600,7 +603,10 @@ struct MetadataGlyphsSection {
     /// glyph-led grammar so the pill row reads as one family with it.
     feelings: Option<String>,
     people: Option<String>,
-    activities: Option<String>,
+    /// Accepted so a hand-edited theme that still names activities keeps
+    /// loading.
+    #[serde(rename = "activities")]
+    _activities: Option<String>,
     /// Accepted so a hand-edited theme that still names tags keeps loading.
     #[allow(dead_code)]
     tags: Option<String>,
@@ -945,7 +951,6 @@ impl ThemeFile {
         };
         let pill_feelings = pill(&pills.feelings, "metadata.pills.feelings")?;
         let pill_people = pill(&pills.people, "metadata.pills.people")?;
-        let pill_activities = pill(&pills.activities, "metadata.pills.activities")?;
         let environment = &self.metadata.environment;
         let aqi_poor = style(
             &environment.aqi_poor,
@@ -1131,7 +1136,6 @@ impl ThemeFile {
             pill_style: pills.style,
             pill_feelings,
             pill_people,
-            pill_activities,
             aqi_poor,
             aqi_very_poor,
             aqi_extremely_poor,
@@ -1154,11 +1158,6 @@ impl ThemeFile {
                 )?,
                 feelings: glyph(&metadata_glyphs.feelings, '♥', "metadata.glyphs.feelings")?,
                 people: glyph(&metadata_glyphs.people, '@', "metadata.glyphs.people")?,
-                activities: glyph(
-                    &metadata_glyphs.activities,
-                    '◆',
-                    "metadata.glyphs.activities",
-                )?,
                 weather,
                 moon,
             },

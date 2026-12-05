@@ -51,7 +51,7 @@ pub(crate) struct EntryMetadataLayout {
     pub(crate) environment: Option<Rect>,
     /// The full-width mood bar's row, when the entry carries a mood.
     pub(crate) mood: Option<Rect>,
-    /// The chip pills — every feeling/person/activity in one label-less
+    /// The chip pills — every feeling and person in one label-less
     /// flow, the category carried by each pill's own style.
     pub(crate) chips: Option<Rect>,
     /// The autofill button's row, under the chips. Absent when the Reader
@@ -62,7 +62,6 @@ pub(crate) struct EntryMetadataLayout {
 #[derive(Clone, Copy)]
 pub(crate) struct EntryMetadataValues<'a> {
     pub(crate) people: &'a [String],
-    pub(crate) activities: &'a [String],
     pub(crate) feelings: &'a [String],
     pub(crate) mood: Option<i8>,
     /// The environment strip's items — weather, air, moon, sun, location;
@@ -126,14 +125,11 @@ pub(crate) fn point_in_rect(area: Rect, x: u16, y: u16) -> bool {
 /// The blank row between two adjacent metadata blocks (strip, mood, chips, button).
 const METADATA_ROW_GAP: u16 = 1;
 
-/// The Reader shows the autofill row while any of feelings, people, activities,
-/// or mood is still empty. `Some(0)` counts as a set mood; a non-empty list
+/// The Reader shows the autofill row while any of feelings, people, or mood is
+/// still empty. `Some(0)` counts as a set mood; a non-empty list
 /// counts as set.
 pub(crate) fn autofill_button_shown(values: EntryMetadataValues<'_>) -> bool {
-    values.feelings.is_empty()
-        || values.people.is_empty()
-        || values.activities.is_empty()
-        || values.mood.is_none()
+    values.feelings.is_empty() || values.people.is_empty() || values.mood.is_none()
 }
 
 pub(crate) fn entry_metadata_layout(
@@ -241,7 +237,7 @@ const fn pill_cells(value_width: u16) -> u16 {
 /// The single space between two pills on a row.
 const PILL_SEPARATOR: u16 = 1;
 
-/// Every chip in display order — feelings, people, activities — as
+/// Every chip in display order — feelings, then people — as
 /// `(category, value)` pairs. One label-less flow; the pill's own style is
 /// what says which category a value belongs to.
 pub(crate) fn chip_items<'a>(
@@ -250,9 +246,7 @@ pub(crate) fn chip_items<'a>(
     let of = |category: PillCategory, list: &'a [String]| {
         list.iter().map(move |value| (category, value.as_str()))
     };
-    of(PillCategory::Feelings, values.feelings)
-        .chain(of(PillCategory::People, values.people))
-        .chain(of(PillCategory::Activities, values.activities))
+    of(PillCategory::Feelings, values.feelings).chain(of(PillCategory::People, values.people))
 }
 
 /// Flow the chips into display rows of `row_width` cells: greedy, never

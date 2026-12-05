@@ -6,7 +6,7 @@
 //! body references them by `identifier` via `dayone-moment://<identifier>`.
 //!
 //! The model mirrors the export faithfully — location, weather, flags, per-entry
-//! timezone, device/OS provenance, activity, and the full media tail — but the
+//! timezone, device/OS provenance, and the full media tail — but the
 //! importer maps body text, tags, timestamps, supported metadata, photos, and
 //! file attachments. The rest remains modeled for future mappings, hence the
 //! module-wide `dead_code` allowance.
@@ -64,8 +64,6 @@ pub(crate) struct DayOneEntry {
     pub time_zone: Option<String>,
     pub location: Option<Location>,
     pub weather: Option<Weather>,
-    /// Auto-captured motion at write time (activity type plus step count).
-    pub user_activity: Option<UserActivity>,
 
     // Provenance of the writing device/OS. Frequently null in older exports.
     pub creation_device: Option<String>,
@@ -95,13 +93,6 @@ pub(crate) struct DayOneEntry {
 }
 
 /// Motion sample Day One attaches to an entry from device sensors.
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct UserActivity {
-    pub activity_name: Option<String>,
-    pub step_count: Option<u64>,
-}
-
 /// A media attachment ("moment"). Referenced in the body by `identifier`, stored
 /// on disk as `<folder>/<md5>.<type>` for typed media (photos). Audio has no
 /// `type` and lives at `audios/<md5>.m4a` regardless of `format`.
@@ -274,10 +265,6 @@ mod tests {
 
         assert_eq!(entry.time_zone.as_deref(), Some("Test/Zone"));
         assert_eq!(entry.editing_time, Some(13.2));
-        assert_eq!(
-            entry.user_activity.as_ref().unwrap().step_count,
-            Some(10129)
-        );
 
         let region = entry.location.as_ref().unwrap().region.as_ref().unwrap();
         assert_eq!(region.radius, Some(75.0));

@@ -179,12 +179,9 @@ fn dialog_row_action(dialog: DialogId, index: usize) -> Option<Action> {
             0 => Some(Action::Metadata(MetadataAction::BeginEdit(
                 MetadataKind::People,
             ))),
-            1 => Some(Action::Metadata(MetadataAction::BeginEdit(
-                MetadataKind::Activities,
-            ))),
-            2 => Some(Action::Metadata(MetadataAction::BeginFeelings)),
-            3 => Some(Action::Metadata(MetadataAction::BeginMood)),
-            4 => Some(Action::Location(LocationAction::BeginEdit)),
+            1 => Some(Action::Metadata(MetadataAction::BeginFeelings)),
+            2 => Some(Action::Metadata(MetadataAction::BeginMood)),
+            3 => Some(Action::Location(LocationAction::BeginEdit)),
             _ => None,
         },
         DialogId::ThemePicker => Some(Action::Settings(SettingsAction::ThemePickerClick(index))),

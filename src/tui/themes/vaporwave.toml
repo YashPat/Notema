@@ -95,7 +95,6 @@ error       = { dark = "#ff9eb3", light = "#c04a67" }
 style      = "bg"
 feelings   = { fg = { dark = "#c9b1ff", light = "#7857b8" }, bg = { dark = "#473d62", light = "#dacbe6" } }
 people     = { fg = { dark = "#8ae8ff", light = "#2a7f99" }, bg = { dark = "#384a62", light = "#cbd3e0" } }
-activities = { fg = { dark = "#9ff5c8", light = "#2e8a63" }, bg = { dark = "#3d4e54", light = "#ccd5d5" } }
 
 [tabs]
 separator = "secondary"

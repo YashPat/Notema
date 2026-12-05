@@ -9,14 +9,13 @@
 use notema_domain::{MOOD_RANGE, feelings, normalize_feelings};
 use serde_json::Value;
 
-/// The four fields autofill may write, as they stand on the entry now.
+/// The three fields autofill may write, as they stand on the entry now.
 ///
 /// A non-empty list, or a mood of [`Some`], is already set and is left alone.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CurrentFields {
     pub feelings: Vec<String>,
     pub people: Vec<String>,
-    pub activities: Vec<String>,
     pub mood: Option<i8>,
 }
 
@@ -28,14 +27,12 @@ pub struct CurrentFields {
 pub struct AutofillDecision {
     pub feelings: Option<Vec<String>>,
     pub people: Option<Vec<String>>,
-    pub activities: Option<Vec<String>>,
     pub mood: Option<i8>,
     pub outcome: String,
 }
 
 const MAX_FEELINGS: usize = 6;
 const MAX_PEOPLE: usize = 10;
-const MAX_ACTIVITIES: usize = 5;
 
 /// The response was not a JSON object autofill can read.
 pub const UNREADABLE_REPLY: &str = "Couldn't read the reply";
@@ -55,36 +52,25 @@ pub struct AutofillPrompt {
 }
 
 /// Build the prompt for one entry.
-///
-/// `known_activities` is the activity names already in the journal. This
-/// function does not walk the journal.
-pub fn autofill_prompt(
-    body: &str,
-    current: &CurrentFields,
-    known_activities: &[String],
-) -> AutofillPrompt {
+pub fn autofill_prompt(body: &str, current: &CurrentFields) -> AutofillPrompt {
     AutofillPrompt {
-        system: system_prompt(known_activities),
+        system: system_prompt(),
         entry: entry_prompt(body, current),
         schema: response_schema(),
     }
 }
 
-fn system_prompt(known_activities: &[String]) -> String {
+fn system_prompt() -> String {
     let feeling_names: Vec<&str> = feelings().collect();
     let feelings_json = serde_json::to_string(&feeling_names).expect("feeling names are strings");
-    let activities_json =
-        serde_json::to_string(known_activities).expect("activity names are strings");
     let mood_start = *MOOD_RANGE.start();
     let mood_end = *MOOD_RANGE.end();
 
     format!(
         "\
-Return only a JSON object with keys \"feelings\", \"people\", \"activities\", and \"mood\".
+Return only a JSON object with keys \"feelings\", \"people\", and \"mood\".
 Use only these feeling names: {feelings_json}
-Use only these activity names: {activities_json}
-Return an empty activities array when none fit.
-Return at most {MAX_FEELINGS} feelings, {MAX_PEOPLE} people, and {MAX_ACTIVITIES} activities.
+Return at most {MAX_FEELINGS} feelings and {MAX_PEOPLE} people.
 Mood is an integer from {mood_start} to {mood_end}.
 Copy a value the user already entered. Do not overwrite it. Choose a value only for an empty field."
     )
@@ -106,9 +92,6 @@ fn already_entered(current: &CurrentFields) -> String {
     if !current.people.is_empty() {
         parts.push(json_field("people", &current.people));
     }
-    if !current.activities.is_empty() {
-        parts.push(json_field("activities", &current.activities));
-    }
     if let Some(mood) = current.mood {
         parts.push(format!("\"mood\":{mood}"));
     }
@@ -128,9 +111,6 @@ fn empty_names(current: &CurrentFields) -> String {
     if current.people.is_empty() {
         names.push("people");
     }
-    if current.activities.is_empty() {
-        names.push("activities");
-    }
     if current.mood.is_none() {
         names.push("mood");
     }
@@ -143,10 +123,9 @@ fn response_schema() -> Value {
         "properties": {
             "feelings": { "type": "array", "maxItems": MAX_FEELINGS, "items": { "type": "string" } },
             "people": { "type": "array", "maxItems": MAX_PEOPLE, "items": { "type": "string" } },
-            "activities": { "type": "array", "maxItems": MAX_ACTIVITIES, "items": { "type": "string" } },
             "mood": { "type": "integer" }
         },
-        "required": ["feelings", "people", "activities", "mood"],
+        "required": ["feelings", "people", "mood"],
         "additionalProperties": false
     })
 }
@@ -154,19 +133,16 @@ fn response_schema() -> Value {
 /// Decide which empty fields `response` may fill.
 ///
 /// Strips one wrapping code fence, then reads
-/// `{"feelings":[...],"people":[...],"activities":[...],"mood":N}`.
+/// `{"feelings":[...],"people":[...],"mood":N}`.
 /// A person that matches a string in `known_people` is written with that
 /// stored spelling. A person that matches nothing is kept as returned.
-/// An activity is written only when it matches a string in `known_activities`,
-/// and is written with that stored spelling.
-/// Lists keep the first 6 feelings, 10 people, and 5 activities.
+/// Lists keep the first 6 feelings and 10 people.
 /// A failed parse yields every field [`None`] and outcome [`UNREADABLE_REPLY`].
 /// A parsed reply with nothing valid left to write uses [`NOTHING_TO_ADD`].
 pub fn decide_autofill(
     current: &CurrentFields,
     response: &str,
     known_people: &[String],
-    known_activities: &[String],
 ) -> AutofillDecision {
     let Some(object) = model_object(response) else {
         return failed(UNREADABLE_REPLY);
@@ -183,14 +159,6 @@ pub fn decide_autofill(
         object.get("people"),
         known_people,
         MAX_PEOPLE,
-        false,
-    );
-    let activities = assign_names(
-        current.activities.is_empty(),
-        object.get("activities"),
-        known_activities,
-        MAX_ACTIVITIES,
-        true,
     );
     let mood = assign_mood(current.mood.is_none(), object.get("mood"));
 
@@ -200,9 +168,6 @@ pub fn decide_autofill(
     }
     if people.is_some() {
         names.push("people");
-    }
-    if activities.is_some() {
-        names.push("activities");
     }
     if mood.is_some() {
         names.push("mood");
@@ -214,7 +179,6 @@ pub fn decide_autofill(
     AutofillDecision {
         feelings,
         people,
-        activities,
         mood,
         outcome: outcome_sentence(&names),
     }
@@ -224,7 +188,6 @@ fn failed(outcome: &str) -> AutofillDecision {
     AutofillDecision {
         feelings: None,
         people: None,
-        activities: None,
         mood: None,
         outcome: outcome.to_string(),
     }
@@ -293,15 +256,11 @@ fn assign_names(
     value: Option<&Value>,
     known: &[String],
     max: usize,
-    closed: bool,
 ) -> Option<Vec<String>> {
     if !unset {
         return None;
     }
     let mut parsed = canonicalize_names(&free_form_from(value?)?, known);
-    if closed {
-        parsed.retain(|name| known.iter().any(|stored| stored.trim() == name));
-    }
     parsed.truncate(max);
     if parsed.is_empty() {
         None
@@ -409,31 +368,23 @@ mod tests {
     use super::*;
 
     fn decide(response: &str) -> AutofillDecision {
-        decide_autofill(&CurrentFields::default(), response, &[], &[])
+        decide_autofill(&CurrentFields::default(), response, &[])
     }
 
-    fn decide_known(response: &str, people: &[&str], activities: &[&str]) -> AutofillDecision {
+    fn decide_known(response: &str, people: &[&str]) -> AutofillDecision {
         let people: Vec<String> = people.iter().copied().map(str::to_string).collect();
-        let activities: Vec<String> = activities.iter().copied().map(str::to_string).collect();
-        decide_autofill(&CurrentFields::default(), response, &people, &activities)
+        decide_autofill(&CurrentFields::default(), response, &people)
     }
 
     #[test]
     fn fence_unwraps_one_json_block() {
-        let decision = decide_known(
-            "```json\n{\"people\":[\"Sam\"],\"activities\":[\"hiking\"]}\n```",
-            &[],
-            &["hiking"],
-        );
+        let decision = decide("```json\n{\"people\":[\"Sam\"],\"mood\":1}\n```");
         assert_eq!(
             decision.people.as_deref(),
             Some(["Sam".to_string()].as_slice())
         );
-        assert_eq!(
-            decision.activities.as_deref(),
-            Some(["hiking".to_string()].as_slice())
-        );
-        assert_eq!(decision.outcome, "Autofilled people and activities");
+        assert_eq!(decision.mood, Some(1));
+        assert_eq!(decision.outcome, "Autofilled people and mood");
     }
 
     #[test]
@@ -463,18 +414,10 @@ mod tests {
             people: vec!["Ada".to_string()],
             ..CurrentFields::default()
         };
-        let decision = decide_autofill(
-            &current,
-            "{\"people\":[\"Sam\"],\"activities\":[\"hiking\"]}",
-            &[],
-            &["hiking".to_string()],
-        );
+        let decision = decide_autofill(&current, "{\"people\":[\"Sam\"],\"mood\":2}", &[]);
         assert_eq!(decision.people, None);
-        assert_eq!(
-            decision.activities.as_deref(),
-            Some(["hiking".to_string()].as_slice())
-        );
-        assert_eq!(decision.outcome, "Autofilled activities");
+        assert_eq!(decision.mood, Some(2));
+        assert_eq!(decision.outcome, "Autofilled mood");
     }
 
     #[test]
@@ -482,41 +425,31 @@ mod tests {
         let decision = decide("not json");
         assert_eq!(decision.feelings, None);
         assert_eq!(decision.people, None);
-        assert_eq!(decision.activities, None);
         assert_eq!(decision.mood, None);
         assert_eq!(decision.outcome, UNREADABLE_REPLY);
     }
 
     #[test]
     fn parsed_reply_with_nothing_to_write() {
-        let decision = decide("{\"feelings\":[],\"people\":[],\"activities\":[],\"mood\":null}");
+        let decision = decide("{\"feelings\":[],\"people\":[],\"mood\":null}");
         assert_eq!(decision.feelings, None);
         assert_eq!(decision.people, None);
-        assert_eq!(decision.activities, None);
         assert_eq!(decision.mood, None);
         assert_eq!(decision.outcome, NOTHING_TO_ADD);
     }
 
     #[test]
     fn outcome_names_only_written_fields() {
-        let decision = decide_known(
-            "{\"people\":[\"Sam\"],\"activities\":[\"hiking\"],\"mood\":9}",
-            &[],
-            &["hiking"],
-        );
+        let decision = decide("{\"feelings\":[\"calm\"],\"people\":[\"Sam\"],\"mood\":9}");
         assert_eq!(decision.mood, None);
-        assert_eq!(decision.outcome, "Autofilled people and activities");
+        assert_eq!(decision.outcome, "Autofilled feelings and people");
     }
 
     #[test]
     fn empty_list_is_not_written() {
-        let decision = decide_known(
-            "{\"people\":[],\"activities\":[\"hiking\"]}",
-            &[],
-            &["hiking"],
-        );
+        let decision = decide("{\"people\":[],\"feelings\":[\"calm\"]}");
         assert_eq!(decision.people, None);
-        assert_eq!(decision.outcome, "Autofilled activities");
+        assert_eq!(decision.outcome, "Autofilled feelings");
     }
 
     #[test]
@@ -562,14 +495,13 @@ mod tests {
 
     #[test]
     fn schema_is_stable_and_unconstrained() {
-        let first = autofill_prompt("one", &CurrentFields::default(), &[]);
+        let first = autofill_prompt("one", &CurrentFields::default());
         let second = autofill_prompt(
             "two",
             &CurrentFields {
                 mood: Some(0),
                 ..CurrentFields::default()
             },
-            &[],
         );
         assert_eq!(first.schema, second.schema);
         let text = first.schema.to_string();
@@ -578,36 +510,24 @@ mod tests {
         assert!(first.schema["properties"]["mood"].get("maximum").is_none());
         assert_eq!(
             first.schema["required"],
-            serde_json::json!(["feelings", "people", "activities", "mood"])
+            serde_json::json!(["feelings", "people", "mood"])
         );
         assert_eq!(first.schema["additionalProperties"], false);
         assert_eq!(first.schema["properties"]["feelings"]["type"], "array");
         assert_eq!(first.schema["properties"]["feelings"]["maxItems"], 6);
         assert_eq!(first.schema["properties"]["people"]["maxItems"], 10);
-        assert_eq!(first.schema["properties"]["activities"]["maxItems"], 5);
         assert_eq!(first.schema["properties"]["mood"]["type"], "integer");
     }
 
     #[test]
     fn system_lists_canonical_feelings_and_bounds() {
-        let activities = vec!["hiking".to_string(), "coding".to_string()];
-        let prompt = autofill_prompt("body", &CurrentFields::default(), &activities);
+        let prompt = autofill_prompt("body", &CurrentFields::default());
         assert!(prompt.system.contains("\"happy\""));
         assert!(!prompt.system.contains("joyous"));
         assert!(
             prompt
                 .system
-                .contains("Use only these activity names: [\"hiking\",\"coding\"]")
-        );
-        assert!(
-            prompt
-                .system
-                .contains("Return an empty activities array when none fit.")
-        );
-        assert!(
-            prompt
-                .system
-                .contains("Return at most 6 feelings, 10 people, and 5 activities.")
+                .contains("Return at most 6 feelings and 10 people.")
         );
         assert!(prompt.system.contains("Mood is an integer from -5 to 5."));
         assert!(!prompt.system.contains("already used"));
@@ -617,9 +537,6 @@ mod tests {
         assert!(prompt.system.contains(
             "Copy a value the user already entered. Do not overwrite it. Choose a value only for an empty field."
         ));
-
-        let empty = autofill_prompt("body", &CurrentFields::default(), &[]);
-        assert!(empty.system.contains("Use only these activity names: []"));
     }
 
     #[test]
@@ -627,27 +544,22 @@ mod tests {
         let current = CurrentFields {
             feelings: vec![],
             people: vec!["Ada".to_string()],
-            activities: vec![],
             mood: Some(0),
         };
-        let prompt = autofill_prompt("Walked.\n", &current, &[]);
+        let prompt = autofill_prompt("Walked.\n", &current);
         assert!(prompt.entry.starts_with("Body:\nWalked.\n"));
         assert!(
             prompt
                 .entry
                 .contains("Already entered: {\"people\":[\"Ada\"],\"mood\":0}")
         );
-        assert!(
-            prompt
-                .entry
-                .contains("Empty: [\"feelings\",\"activities\"]")
-        );
+        assert!(prompt.entry.contains("Empty: [\"feelings\"]"));
         assert!(!prompt.entry.contains("\"feelings\":"));
     }
 
     #[test]
     fn case_only_reuses_stored_spelling() {
-        let decision = decide_known("{\"people\":[\"sam\"]}", &["Sam"], &[]);
+        let decision = decide_known("{\"people\":[\"sam\"]}", &["Sam"]);
         assert_eq!(
             decision.people.as_deref(),
             Some(["Sam".to_string()].as_slice())
@@ -656,50 +568,26 @@ mod tests {
 
     #[test]
     fn one_edit_typo_reuses_stored_name() {
-        let decision = decide_known(
-            "{\"activities\":[\"hicking\",\"cofee\"]}",
-            &[],
-            &["hiking", "coffee"],
-        );
+        let decision = decide_known("{\"people\":[\"Marcus\",\"Lindaa\"]}", &["Markus", "Linda"]);
         assert_eq!(
-            decision.activities.as_deref(),
-            Some(["hiking".to_string(), "coffee".to_string()].as_slice())
+            decision.people.as_deref(),
+            Some(["Markus".to_string(), "Linda".to_string()].as_slice())
         );
     }
 
     #[test]
     fn short_one_edit_pairs_stay_distinct() {
-        let decision = decide_known(
-            "{\"people\":[\"Alec\"],\"activities\":[\"hike\"]}",
-            &["Alex"],
-            &["hiking"],
-        );
+        let decision = decide_known("{\"people\":[\"Alec\"]}", &["Alex"]);
         assert_eq!(
             decision.people.as_deref(),
             Some(["Alec".to_string()].as_slice())
-        );
-        assert_eq!(decision.activities, None);
-        assert_eq!(decision.outcome, "Autofilled people");
-    }
-
-    #[test]
-    fn unknown_activity_is_dropped() {
-        let decision = decide_known(
-            "{\"people\":[\"Sam\"],\"activities\":[\"skydiving\"]}",
-            &[],
-            &["hiking"],
-        );
-        assert_eq!(decision.activities, None);
-        assert_eq!(
-            decision.people.as_deref(),
-            Some(["Sam".to_string()].as_slice())
         );
         assert_eq!(decision.outcome, "Autofilled people");
     }
 
     #[test]
     fn distant_name_stays_as_returned() {
-        let decision = decide_known("{\"people\":[\"Samuel\"]}", &["Sam"], &[]);
+        let decision = decide_known("{\"people\":[\"Samuel\"]}", &["Sam"]);
         assert_eq!(
             decision.people.as_deref(),
             Some(["Samuel".to_string()].as_slice())
@@ -708,14 +596,10 @@ mod tests {
 
     #[test]
     fn near_misses_that_collapse_keep_one() {
-        let decision = decide_known(
-            "{\"activities\":[\"hicking\",\"hiking\"]}",
-            &[],
-            &["hiking"],
-        );
+        let decision = decide_known("{\"people\":[\"Marcus\",\"Markus\"]}", &["Markus"]);
         assert_eq!(
-            decision.activities.as_deref(),
-            Some(["hiking".to_string()].as_slice())
+            decision.people.as_deref(),
+            Some(["Markus".to_string()].as_slice())
         );
     }
 
@@ -731,15 +615,12 @@ mod tests {
             "excited",
         ];
         let people: Vec<String> = (1..=12).map(|n| format!("Person {n}")).collect();
-        let activities: Vec<String> = (1..=7).map(|n| format!("activity {n}")).collect();
-        let known: Vec<&str> = activities.iter().map(String::as_str).collect();
         let response = serde_json::json!({
             "feelings": feelings,
             "people": people,
-            "activities": &activities,
         })
         .to_string();
-        let decision = decide_known(&response, &[], &known);
+        let decision = decide(&response);
         assert_eq!(
             decision.feelings.as_deref(),
             Some(
@@ -763,24 +644,11 @@ mod tests {
             decision.people.as_ref().and_then(|names| names.last()),
             Some(&"Person 10".to_string())
         );
-        assert_eq!(
-            decision.activities.as_deref(),
-            Some(
-                [
-                    "activity 1".to_string(),
-                    "activity 2".to_string(),
-                    "activity 3".to_string(),
-                    "activity 4".to_string(),
-                    "activity 5".to_string(),
-                ]
-                .as_slice()
-            )
-        );
     }
 
     #[test]
     fn tied_near_miss_keeps_the_first_stored_name() {
-        let decision = decide_known("{\"people\":[\"alpta\"]}", &["alpha", "altha"], &[]);
+        let decision = decide_known("{\"people\":[\"alpta\"]}", &["alpha", "altha"]);
         assert_eq!(
             decision.people.as_deref(),
             Some(["alpha".to_string()].as_slice())

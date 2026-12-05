@@ -2,9 +2,8 @@ use super::*;
 use ratatui::widgets::{List, ListItem};
 
 /// The metadata chooser's rows: a mnemonic key and the facet it opens.
-const METADATA_MENU_ITEMS: [(&str, &str); 5] = [
+const METADATA_MENU_ITEMS: [(&str, &str); 4] = [
     ("p", "People"),
-    ("a", "Activities"),
     ("f", "Feelings"),
     ("m", "Mood"),
     ("l", "Location"),
@@ -47,7 +46,7 @@ fn metadata_menu_layout(theme: &Theme, frame_area: Rect) -> MetadataMenuLayout {
 }
 
 /// Draw the "Add metadata" chooser: a centered popup whose key chips open the
-/// tags/people/activities/feelings/mood/location dialogs. The keys work directly;
+/// people/feelings/mood/location dialogs. The keys work directly;
 /// the popup is a discovery aid, so a hovered row only lifts, it never "selects".
 pub(crate) fn draw_metadata_menu(
     theme: &Theme,

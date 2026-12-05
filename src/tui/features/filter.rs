@@ -1,5 +1,5 @@
 //! The filter browser: a tabbed overlay that lists every distinct
-//! person/activity/feeling/place value in scope with its post
+//! person/feeling/place value in scope with its post
 //! count, and launches a filtered search on the chosen row.
 //!
 //! Scope is captured when the dialog opens — all journals from the journals
@@ -26,18 +26,12 @@ use crate::tui::state::{ListNav, Overlay, SelectableList};
 pub(crate) enum FilterTab {
     #[default]
     People,
-    Activities,
     Feelings,
     Locations,
 }
 
 impl FilterTab {
-    pub(crate) const ALL: [FilterTab; 4] = [
-        Self::People,
-        Self::Activities,
-        Self::Feelings,
-        Self::Locations,
-    ];
+    pub(crate) const ALL: [FilterTab; 3] = [Self::People, Self::Feelings, Self::Locations];
 
     /// Number of tabs.
     pub(crate) const COUNT: usize = Self::ALL.len();
@@ -48,16 +42,14 @@ impl FilterTab {
     pub(crate) fn index(self) -> usize {
         match self {
             Self::People => 0,
-            Self::Activities => 1,
-            Self::Feelings => 2,
-            Self::Locations => 3,
+            Self::Feelings => 1,
+            Self::Locations => 2,
         }
     }
 
     pub(crate) fn title(self) -> &'static str {
         match self {
             Self::People => "People",
-            Self::Activities => "Activities",
             Self::Feelings => "Feelings",
             Self::Locations => "Locations",
         }
@@ -67,7 +59,6 @@ impl FilterTab {
     pub(crate) fn short_title(self) -> &'static str {
         match self {
             Self::People => "Ppl",
-            Self::Activities => "Acts",
             Self::Feelings => "Feel",
             Self::Locations => "Locs",
         }
@@ -78,7 +69,6 @@ impl FilterTab {
     pub(crate) fn initial(self) -> &'static str {
         match self {
             Self::People => "P",
-            Self::Activities => "A",
             Self::Feelings => "F",
             Self::Locations => "L",
         }
@@ -89,7 +79,6 @@ impl FilterTab {
     pub(crate) fn search_prefix(self) -> &'static str {
         match self {
             Self::People => Prefix::People,
-            Self::Activities => Prefix::Activities,
             Self::Feelings => Prefix::Feelings,
             Self::Locations => Prefix::Location,
         }
@@ -102,7 +91,6 @@ impl FilterTab {
     pub(crate) fn from_prefix(prefix: Prefix) -> Option<Self> {
         match prefix {
             Prefix::People => Some(Self::People),
-            Prefix::Activities => Some(Self::Activities),
             Prefix::Feelings => Some(Self::Feelings),
             Prefix::Location => Some(Self::Locations),
             Prefix::Star | Prefix::Mood | Prefix::Date(_) => None,

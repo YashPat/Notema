@@ -14,15 +14,14 @@ pub(crate) fn search_loaded_entries(
 /// Filter already-loaded entries in memory. No disk I/O or decryption — the
 /// caller's `Entry` cache already holds decrypted `content` for every entry.
 ///
-/// The query matches against the entry body and every metadata field (tags,
-/// people, activities, feelings) merged into one haystack. Whitespace splits it
-/// into terms that must all match (AND). Each term is matched against whole
-/// *words* in the haystack — as an exact word, a prefix, a substring, or within a
+/// The query matches against the entry body and its people and feelings merged
+/// into one haystack. Whitespace splits it into terms that must all match (AND).
+/// Each term is matched against whole *words* in the haystack — as an exact word, a prefix, a substring, or within a
 /// small edit distance for typos — never as a scattered subsequence, so a search
 /// only surfaces entries that actually contain the word. Matching is case- and
 /// accent-insensitive.
 ///
-/// Field-specific (`activities:` etc.) filters stay exact and are parsed by the caller,
+/// Field-specific (`people:` etc.) filters stay exact and are parsed by the caller,
 /// which passes them here as `predicate`; it runs after the scope and encryption
 /// checks. So a query mixing the two intersects them, with the text supplying the
 /// ranking: results are ordered by match quality, ties keeping their incoming
@@ -184,7 +183,6 @@ mod tests {
     fn entry_with(id: &str, journal: &str, body: &str, metadata: Metadata) -> Entry {
         let search_haystack = build_search_haystack(body, &metadata);
         let Metadata {
-            activities,
             feelings,
             people,
             mood,
@@ -199,7 +197,6 @@ mod tests {
             created_at: None,
             edited_at: None,
             preview: String::new(),
-            activities,
             feelings,
             people,
             mood,
@@ -281,30 +278,12 @@ mod tests {
 
     #[test]
     fn search_matches_metadata_without_prefix() {
-        let tagged = entry_with(
-            "a",
-            "work",
-            "nothing relevant",
-            Metadata {
-                activities: vec!["project-x".to_string()],
-                ..Default::default()
-            },
-        );
         let person = entry_with(
             "b",
             "work",
             "nothing relevant",
             Metadata {
                 people: vec!["Alice".to_string()],
-                ..Default::default()
-            },
-        );
-        let activity = entry_with(
-            "c",
-            "work",
-            "nothing relevant",
-            Metadata {
-                activities: vec!["running".to_string()],
                 ..Default::default()
             },
         );
@@ -318,18 +297,10 @@ mod tests {
             },
         );
 
-        let entries = vec![tagged, person, activity, feeling];
+        let entries = vec![person, feeling];
 
         assert_eq!(
-            search_loaded_entries(&entries, "project-x", &SearchScope::AllJournals).len(),
-            1
-        );
-        assert_eq!(
             search_loaded_entries(&entries, "alice", &SearchScope::AllJournals).len(),
-            1
-        );
-        assert_eq!(
-            search_loaded_entries(&entries, "running", &SearchScope::AllJournals).len(),
             1
         );
         assert_eq!(

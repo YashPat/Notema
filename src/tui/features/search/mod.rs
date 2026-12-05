@@ -226,10 +226,6 @@ fn classify_segment(segment: &str, today: Date) -> SegmentKind<'_> {
         Prefix::People => {
             SegmentKind::Filter(Box::new(metadata_predicate(MetadataKind::People, value)))
         }
-        Prefix::Activities => SegmentKind::Filter(Box::new(metadata_predicate(
-            MetadataKind::Activities,
-            value,
-        ))),
         Prefix::Feelings => SegmentKind::Filter(Box::new(feeling_predicate(value))),
         Prefix::Star => match parse_starred_value(&unquote(value)) {
             Some(want) => SegmentKind::Filter(Box::new(move |entry: &Entry| entry.starred == want)),
@@ -267,7 +263,6 @@ mod tests {
             created_at: None,
             edited_at: None,
             preview: String::new(),
-            activities: Vec::new(),
             feelings: Vec::new(),
             people: Vec::new(),
             mood,
@@ -474,17 +469,15 @@ mod tests {
 
     // --- Chained filters ---------------------------------------------------
 
-    /// An entry carrying `body`, `tags`, `people`, and a date, with the search
+    /// An entry carrying `body`, `people`, and a date, with the search
     /// haystack built from body + metadata so full-text mixing works.
-    fn rich_entry(body: &str, activities: &[&str], people: &[&str], date: Option<&str>) -> Entry {
+    fn rich_entry(body: &str, people: &[&str], date: Option<&str>) -> Entry {
         let mut entry = located_entry("Berlin", "Germany", None);
-        entry.activities = activities.iter().map(|value| value.to_string()).collect();
         entry.people = people.iter().map(|value| value.to_string()).collect();
         entry.created_at =
             date.map(|day| notema_domain::Timestamp::parse(format!("{day}T10:00:00+02:00")));
         entry.body = body.to_string();
         let metadata = notema_domain::Metadata {
-            activities: entry.activities.clone(),
             people: entry.people.clone(),
             ..Default::default()
         };
@@ -495,24 +488,24 @@ mod tests {
     #[test]
     fn chained_filters_all_must_match() {
         let mut app = app_with(vec![
-            rich_entry("", &["work"], &["alice"], None),
-            rich_entry("", &["work"], &["bob"], None),
-            rich_entry("", &["home"], &["alice"], None),
+            rich_entry("", &["alice"], Some("2025-03-10")),
+            rich_entry("", &["bob"], Some("2025-03-10")),
+            rich_entry("", &["alice"], Some("2026-03-01")),
         ]);
 
         // Each filter alone is looser than the two chained together.
-        assert_eq!(run(&mut app, "activities:work"), 2);
+        assert_eq!(run(&mut app, "date:2025-03-10"), 2);
         assert_eq!(run(&mut app, "people:alice"), 2);
-        assert_eq!(run(&mut app, "activities:work; people:alice"), 1);
+        assert_eq!(run(&mut app, "date:2025-03-10; people:alice"), 1);
         // Whitespace around the separator is ignored.
-        assert_eq!(run(&mut app, "activities:work ; people:alice"), 1);
+        assert_eq!(run(&mut app, "date:2025-03-10 ; people:alice"), 1);
     }
 
     #[test]
     fn plus_requires_every_value() {
         let mut app = app_with(vec![
-            rich_entry("", &[], &["alice", "bob"], None),
-            rich_entry("", &[], &["alice"], None),
+            rich_entry("", &["alice", "bob"], None),
+            rich_entry("", &["alice"], None),
         ]);
 
         // Both must be present, each matching partially.
@@ -525,37 +518,37 @@ mod tests {
     #[test]
     fn pipe_accepts_any_alternative() {
         let mut app = app_with(vec![
-            rich_entry("", &["work"], &[], None),
-            rich_entry("", &["home"], &[], None),
-            rich_entry("", &["travel"], &[], None),
+            rich_entry("", &["work"], None),
+            rich_entry("", &["home"], None),
+            rich_entry("", &["travel"], None),
         ]);
 
-        assert_eq!(run(&mut app, "activities:work|home"), 2);
-        assert_eq!(run(&mut app, "activities:work|home|travel"), 3);
-        assert_eq!(run(&mut app, "activities:work|missing"), 1);
+        assert_eq!(run(&mut app, "people:work|home"), 2);
+        assert_eq!(run(&mut app, "people:work|home|travel"), 3);
+        assert_eq!(run(&mut app, "people:work|missing"), 1);
     }
 
     #[test]
     fn plus_binds_looser_than_pipe() {
         let mut app = app_with(vec![
-            rich_entry("", &["work", "berlin"], &[], None),
-            rich_entry("", &["work", "paris"], &[], None),
-            rich_entry("", &["home", "berlin"], &[], None),
+            rich_entry("", &["work", "berlin"], None),
+            rich_entry("", &["work", "paris"], None),
+            rich_entry("", &["home", "berlin"], None),
         ]);
 
         // `work+berlin|paris` is work AND (berlin OR paris): the two work entries.
-        assert_eq!(run(&mut app, "activities:work+berlin|paris"), 2);
-        assert_eq!(run(&mut app, "activities:home+berlin|paris"), 1);
+        assert_eq!(run(&mut app, "people:work+berlin|paris"), 2);
+        assert_eq!(run(&mut app, "people:home+berlin|paris"), 1);
     }
 
     #[test]
     fn before_and_after_bracket_a_range() {
         let mut app = app_with(vec![
-            rich_entry("", &[], &[], Some("2025-01-15")),
-            rich_entry("", &[], &[], Some("2025-03-10")),
-            rich_entry("", &[], &[], Some("2025-05-20")),
-            rich_entry("", &[], &[], Some("2025-06-01")),
-            rich_entry("", &[], &[], Some("2026-03-01")),
+            rich_entry("", &[], Some("2025-01-15")),
+            rich_entry("", &[], Some("2025-03-10")),
+            rich_entry("", &[], Some("2025-05-20")),
+            rich_entry("", &[], Some("2025-06-01")),
+            rich_entry("", &[], Some("2026-03-01")),
         ]);
 
         // Strictly after January and strictly before June leaves Feb–May 2025.
@@ -565,23 +558,23 @@ mod tests {
     #[test]
     fn free_text_and_filter_intersect() {
         let mut app = app_with(vec![
-            rich_entry("beach trip", &["travel"], &[], None),
-            rich_entry("beach cleanup", &["work"], &[], None),
-            rich_entry("mountain trip", &["travel"], &[], None),
+            rich_entry("beach trip", &["travel"], None),
+            rich_entry("beach cleanup", &["work"], None),
+            rich_entry("mountain trip", &["travel"], None),
         ]);
 
         // The bare word is full-text; the tag narrows it further.
         assert_eq!(run(&mut app, "beach"), 2);
-        assert_eq!(run(&mut app, "beach; activities:travel"), 1);
+        assert_eq!(run(&mut app, "beach; people:travel"), 1);
     }
 
     #[test]
     fn an_unreadable_segment_zeroes_the_whole_query() {
-        let mut app = app_with(vec![rich_entry("", &["work"], &[], None)]);
+        let mut app = app_with(vec![rich_entry("", &["work"], None)]);
 
-        // `activities:work` alone would match; the bad date segment kills the query.
-        assert_eq!(run(&mut app, "activities:work"), 1);
-        assert_eq!(run(&mut app, "activities:work; date:garbage"), 0);
+        // `people:work` alone would match; the bad date segment kills the query.
+        assert_eq!(run(&mut app, "people:work"), 1);
+        assert_eq!(run(&mut app, "people:work; date:garbage"), 0);
     }
 
     /// A scalar has no exact mode, so quoting one is only ever structural. An
@@ -590,23 +583,23 @@ mod tests {
     #[test]
     fn an_unclosed_quote_leaves_a_scalar_filter_readable() {
         let mut app = app_with(vec![
-            rich_entry("", &["work"], &[], Some("2026-07-25")),
-            rich_entry("", &["home"], &[], Some("2026-07-25")),
+            rich_entry("", &["work"], Some("2026-07-25")),
+            rich_entry("", &["home"], Some("2026-07-25")),
         ]);
 
         assert_eq!(run(&mut app, "date:\"2026-07-25"), 2);
-        assert_eq!(run(&mut app, "activities:work; date:\"2026-07-25"), 1);
+        assert_eq!(run(&mut app, "people:work; date:\"2026-07-25"), 1);
     }
 
     #[test]
     fn a_bare_prefix_matches_nothing() {
-        let mut app = app_with(vec![rich_entry("", &["work"], &[], None)]);
+        let mut app = app_with(vec![rich_entry("", &["work"], None)]);
 
         // No value to match on, so the filter is empty rather than universal.
-        assert_eq!(run(&mut app, "activities:"), 0);
+        assert_eq!(run(&mut app, "people:"), 0);
         assert_eq!(run(&mut app, "feelings:"), 0);
         // An empty quoted value is empty too, not "match everything exactly".
-        assert_eq!(run(&mut app, "activities:\"\""), 0);
+        assert_eq!(run(&mut app, "people:\"\""), 0);
         assert_eq!(run(&mut app, "feelings:\"\""), 0);
     }
 
@@ -615,23 +608,23 @@ mod tests {
     #[test]
     fn quoting_matches_exactly_while_typing_still_narrows() {
         let mut app = app_with(vec![
-            rich_entry("", &["app"], &[], None),
-            rich_entry("", &["apple"], &[], None),
-            rich_entry("", &["pineapple"], &[], None),
+            rich_entry("", &["app"], None),
+            rich_entry("", &["apple"], None),
+            rich_entry("", &["pineapple"], None),
         ]);
 
         // Unquoted stays a substring, so the list narrows as the value is typed.
-        assert_eq!(run(&mut app, "activities:app"), 3);
-        assert_eq!(run(&mut app, "activities:appl"), 2);
+        assert_eq!(run(&mut app, "people:app"), 3);
+        assert_eq!(run(&mut app, "people:appl"), 2);
         // Quoted is the value itself — what a chip or a filter row commits.
-        assert_eq!(run(&mut app, "activities:\"app\""), 1);
-        assert_eq!(run(&mut app, "activities:\"apple\""), 1);
-        assert_eq!(run(&mut app, "activities:\"pineapple\""), 1);
+        assert_eq!(run(&mut app, "people:\"app\""), 1);
+        assert_eq!(run(&mut app, "people:\"apple\""), 1);
+        assert_eq!(run(&mut app, "people:\"pineapple\""), 1);
         // The opening quote is typed before the value it will wrap, so until it
         // has a partner the value narrows exactly as the bare one does — the
         // closing quote is what makes it exact.
-        assert_eq!(run(&mut app, "activities:\"app"), 3);
-        assert_eq!(run(&mut app, "activities:\"appl"), 2);
+        assert_eq!(run(&mut app, "people:\"app"), 3);
+        assert_eq!(run(&mut app, "people:\"appl"), 2);
     }
 
     /// A quoted value means the bytes between the quotes, so a tag stored with
@@ -639,41 +632,41 @@ mod tests {
     #[test]
     fn a_quoted_value_keeps_its_surrounding_whitespace() {
         let mut app = app_with(vec![
-            rich_entry("", &[" work "], &[], None),
-            rich_entry("", &["work"], &[], None),
+            rich_entry("", &[" work "], None),
+            rich_entry("", &["work"], None),
         ]);
 
-        assert_eq!(run(&mut app, "activities:\" work \""), 1);
-        assert_eq!(run(&mut app, "activities:\"work\""), 1);
-        assert_eq!(run(&mut app, "activities:work"), 2);
+        assert_eq!(run(&mut app, "people:\" work \""), 1);
+        assert_eq!(run(&mut app, "people:\"work\""), 1);
+        assert_eq!(run(&mut app, "people:work"), 2);
     }
 
     #[test]
     fn mixed_quoting_within_one_group() {
         let mut app = app_with(vec![
-            rich_entry("", &["a"], &[], None),
-            rich_entry("", &["ab"], &[], None),
-            rich_entry("", &["bc"], &[], None),
-            rich_entry("", &["z"], &[], None),
+            rich_entry("", &["a"], None),
+            rich_entry("", &["ab"], None),
+            rich_entry("", &["bc"], None),
+            rich_entry("", &["z"], None),
         ]);
 
         // Exactly-a, or anything containing b.
-        assert_eq!(run(&mut app, "activities:\"a\"|b"), 3);
-        assert_eq!(run(&mut app, "activities:\"a\""), 1);
-        assert_eq!(run(&mut app, "activities:a"), 2);
+        assert_eq!(run(&mut app, "people:\"a\"|b"), 3);
+        assert_eq!(run(&mut app, "people:\"a\""), 1);
+        assert_eq!(run(&mut app, "people:a"), 2);
         // Unbalanced quotes are not a pair, so the `"` stays literal.
-        assert_eq!(run(&mut app, "activities:\"a\"b"), 0);
+        assert_eq!(run(&mut app, "people:\"a\"b"), 0);
     }
 
     /// `happy` and `unhappy` are both canonical feelings, one holding the other's
     /// name. A committed value must separate them; a typed one must not.
     #[test]
     fn feelings_match_exactly_or_through_an_alias() {
-        let mut happy = rich_entry("", &[], &[], None);
+        let mut happy = rich_entry("", &[], None);
         happy.feelings = vec!["happy".to_string()];
-        let mut unhappy = rich_entry("", &[], &[], None);
+        let mut unhappy = rich_entry("", &[], None);
         unhappy.feelings = vec!["unhappy".to_string()];
-        let mut joyful = rich_entry("", &[], &[], None);
+        let mut joyful = rich_entry("", &[], None);
         joyful.feelings = vec!["joyful".to_string()];
         let mut app = app_with(vec![happy, unhappy, joyful]);
 
@@ -692,39 +685,36 @@ mod tests {
     #[test]
     fn quoting_matches_a_value_holding_an_operator() {
         let mut app = app_with(vec![
-            rich_entry("", &["c++"], &[], None),
-            rich_entry("", &["cooking"], &[], None),
+            rich_entry("", &["c++"], None),
+            rich_entry("", &["cooking"], None),
         ]);
 
         // Unquoted, `+` splits and the leftover `c` matches both tags.
-        assert_eq!(run(&mut app, "activities:c++"), 2);
-        assert_eq!(run(&mut app, "activities:\"c++\""), 1);
+        assert_eq!(run(&mut app, "people:c++"), 2);
+        assert_eq!(run(&mut app, "people:\"c++\""), 1);
     }
 
     #[test]
     fn a_quoted_value_may_hold_the_chain_separator() {
         let mut app = app_with(vec![
-            rich_entry("", &["berlin; mitte"], &[], None),
-            rich_entry("", &["berlin"], &[], None),
+            rich_entry("", &["berlin; mitte"], None),
+            rich_entry("", &["berlin"], None),
         ]);
 
-        assert_eq!(run(&mut app, "activities:\"berlin; mitte\""), 1);
+        assert_eq!(run(&mut app, "people:\"berlin; mitte\""), 1);
         // The quotes only shield what they wrap — chaining still works after them.
-        assert_eq!(
-            run(&mut app, "activities:\"berlin; mitte\"; activities:berlin"),
-            1
-        );
+        assert_eq!(run(&mut app, "people:\"berlin; mitte\"; people:berlin"), 1);
     }
 
     #[test]
     fn a_quoted_value_may_hold_a_quote() {
         let mut app = app_with(vec![
-            rich_entry("", &["a\";b"], &[], None),
-            rich_entry("", &["a"], &[], None),
+            rich_entry("", &["a\";b"], None),
+            rich_entry("", &["a"], None),
         ]);
 
         // What the chip and the filter browser build round-trips to the one tag.
-        let query = format!("activities:{}", quote_filter_value("a\";b"));
+        let query = format!("people:{}", quote_filter_value("a\";b"));
         assert_eq!(run(&mut app, &query), 1);
     }
 }

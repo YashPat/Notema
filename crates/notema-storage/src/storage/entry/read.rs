@@ -453,7 +453,6 @@ fn entry_from_plaintext(
     // The `[location]` table is its own front-matter field; the flattened
     // `metadata` never carries it (skipped by serde), so ignore that slot.
     let Metadata {
-        activities,
         feelings,
         people,
         mood,
@@ -469,7 +468,6 @@ fn entry_from_plaintext(
         created_at,
         edited_at,
         preview,
-        activities,
         feelings,
         people,
         mood,
@@ -556,7 +554,6 @@ fn placeholder_entry(
         created_at: None,
         edited_at: None,
         preview: preview.to_string(),
-        activities: Vec::new(),
         feelings: Vec::new(),
         people: Vec::new(),
         mood: None,

@@ -266,31 +266,16 @@ fn metrics(theme: &Theme, analytics: &Analytics) -> Vec<Stat> {
     ]
 }
 
-/// The people and things linked to your better moods (rotated daily): a person on
-/// the value line, an activity or tag beneath it. Falls back to whichever exists.
+/// The person linked to your better moods (rotated daily).
 fn lifts_stat(theme: &Theme, analytics: &Analytics) -> Stat {
-    match (
-        &analytics.highlights.lifts_person,
-        &analytics.highlights.lifts_thing,
-    ) {
-        (Some(person), Some(thing)) => Stat::new(theme, "Lifts you", person.clone())
-            .sub(Span::styled(thing.clone(), theme.muted())),
-        (Some(name), None) | (None, Some(name)) => Stat::new(theme, "Lifts you", name.clone()),
-        (None, None) => Stat::new(theme, "Lifts you", "—"),
-    }
+    let name = analytics.highlights.lifts_person.as_deref().unwrap_or("—");
+    Stat::new(theme, "Lifts you", name)
 }
 
-/// The mirror of [`lifts_stat`]: the people and things linked to your worse moods.
+/// The mirror of [`lifts_stat`]: the person linked to your worse moods.
 fn drains_stat(theme: &Theme, analytics: &Analytics) -> Stat {
-    match (
-        &analytics.highlights.drains_person,
-        &analytics.highlights.drains_thing,
-    ) {
-        (Some(person), Some(thing)) => Stat::new(theme, "Drains you", person.clone())
-            .sub(Span::styled(thing.clone(), theme.muted())),
-        (Some(name), None) | (None, Some(name)) => Stat::new(theme, "Drains you", name.clone()),
-        (None, None) => Stat::new(theme, "Drains you", "—"),
-    }
+    let name = analytics.highlights.drains_person.as_deref().unwrap_or("—");
+    Stat::new(theme, "Drains you", name)
 }
 
 /// This year's most-logged feeling, noted as such; falls back to the all-time top

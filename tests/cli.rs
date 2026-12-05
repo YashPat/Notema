@@ -132,7 +132,7 @@ fn log_command_ingests_local_image_asset() {
 }
 
 #[test]
-fn log_command_writes_people_and_activities() {
+fn log_command_writes_people() {
     let dir = tempdir().unwrap();
     let root = dir.path().join("journals");
     let config = dir.path().join("config.toml");
@@ -145,10 +145,6 @@ fn log_command_writes_people_and_activities() {
         .arg("log")
         .arg("--person")
         .arg("alex,sam")
-        .arg("--activity")
-        .arg("programming")
-        .arg("--activity")
-        .arg("cycling")
         .arg("Some text")
         .output()
         .unwrap();
@@ -158,10 +154,6 @@ fn log_command_writes_people_and_activities() {
     assert_eq!(
         entries[0].people,
         vec!["alex".to_string(), "sam".to_string()]
-    );
-    assert_eq!(
-        entries[0].activities,
-        vec!["programming".to_string(), "cycling".to_string()]
     );
 }
 

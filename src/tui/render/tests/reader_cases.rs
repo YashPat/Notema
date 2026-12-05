@@ -10,7 +10,6 @@ fn metadata_values<'a>(
 ) -> EntryMetadataValues<'a> {
     EntryMetadataValues {
         people,
-        activities: &[],
         feelings,
         mood,
         environment: &[],
@@ -85,7 +84,6 @@ fn metadata_layout_places_environment_strip_before_mood_and_rows() {
     );
     let values = EntryMetadataValues {
         people: &tags,
-        activities: &[],
         feelings: &[],
         mood: Some(2),
         environment: &environment,
@@ -139,7 +137,6 @@ fn environment_strip_height_reflects_wrapped_rows() {
     );
     let values = |environment| EntryMetadataValues {
         people: &[],
-        activities: &[],
         feelings: &[],
         mood: None,
         environment,
@@ -186,7 +183,6 @@ fn reader_wraps_long_location_hanging_under_its_glyph() {
     );
     let values = EntryMetadataValues {
         people: &[],
-        activities: &[],
         feelings: &[],
         mood: None,
         environment: &environment,
@@ -418,7 +414,6 @@ fn metadata_pins_only_when_body_keeps_min_height() {
     let tags = vec!["x".to_string()];
     let values = EntryMetadataValues {
         people: &tags,
-        activities: &[],
         feelings: &[],
         mood: None,
         environment: &[],
@@ -614,7 +609,6 @@ fn chip_hit_test_accounts_for_the_environment_strip_rows() {
     let reader = Rect::new(0, 0, 80, 40);
     let values = EntryMetadataValues {
         people: &tags,
-        activities: &[],
         feelings: &[],
         mood: None,
         environment: &environment,
@@ -709,7 +703,7 @@ fn reader_renders_indented_mermaid_diagram() {
     assert!(rendered.contains("Write entry"));
 }
 
-/// All four fields set (a `Some(0)` mood counts) hides the button. Showing it
+/// All three fields set (a `Some(0)` mood counts) hides the button. Showing it
 /// keeps the scrolling lines the same length as the pinned section.
 #[test]
 fn autofill_button_hides_when_fields_are_set_and_matches_pinned_height() {
@@ -717,7 +711,6 @@ fn autofill_button_hides_when_fields_are_set_and_matches_pinned_height() {
     let set = notema_domain::Metadata {
         feelings: vec!["calm".to_string()],
         people: vec!["Alex".to_string()],
-        activities: vec!["walk".to_string()],
         mood: Some(0),
         ..Default::default()
     };

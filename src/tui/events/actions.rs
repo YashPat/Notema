@@ -536,7 +536,6 @@ pub(super) fn set_metadata_on_entry(
 
     let field = match kind {
         MetadataKind::People => MetadataField::People(values.to_vec()),
-        MetadataKind::Activities => MetadataField::Activities(values.to_vec()),
     };
     app.services
         .store
@@ -884,7 +883,7 @@ mod tests {
     #[test]
     fn malformed_entry_stays_readable_but_editor_does_not_open() {
         let (_dir, mut app, _path) =
-            app_with_entry("+++\nactivities = [\"reading\"]\n+++\n\nDraft text\n");
+            app_with_entry("+++\npeople = [\"reading\"]\n+++\n\nDraft text\n");
 
         let (title, reader) = app.selected_reader().unwrap();
         assert!(title.starts_with("! "));
@@ -902,7 +901,7 @@ mod tests {
     #[test]
     fn viewing_malformed_entry_warns_without_exiting() {
         let (_dir, mut app, _path) =
-            app_with_entry("+++\nactivities = [\"reading\"]\n+++\n\nDraft text\n");
+            app_with_entry("+++\npeople = [\"reading\"]\n+++\n\nDraft text\n");
 
         view_selected(&mut app).unwrap();
 
