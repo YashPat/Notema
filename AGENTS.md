@@ -2,8 +2,8 @@
 
 This repo is a fork. A finished copy is already installed on this machine and is in daily use. Its data is real user data. The debug copy must not read it, write it, delete it, or symlink it.
 
-- Installed copy: `~/.local/bin/notema` (this fork's release build, version 2026.12.0, ad-hoc signed, installed 2026-12-05). No self-updater.
-- Previous binary: `~/Library/Application Support/notema-cutover-20261205-121200/notema` (2026.8.0, the 2026-10-21 build). That directory also holds copies of the live journals and config from this cutover, plus `journals.sha256` and `config.sha256`.
+- Installed copy: `~/.local/bin/notema` (this fork's release build, version 2026.12.1, ad-hoc signed, installed 2026-12-05). No self-updater.
+- Previous binary: `~/Library/Application Support/notema-cutover-20261205-121649/notema` (2026.12.0; journals there still have their `activities` keys). That directory also holds copies of the live journals and config from this cutover, plus `journals.sha256` and `config.sha256`.
 - Live data: `~/Library/Application Support/de.paviro.notema` (config, device key, trust pins) and `~/Journals` (journal files, from `journal.path` in that config)
 - Path key: `NOTEMA_CONFIG` / `--config` selects the config directory (macOS default `~/Library/Application Support/de.paviro.notema`). `journal.path` inside that config selects the journal root. The keychain service and the location-helper directory are the bundle id `de.paviro.notema`.
 - Dev builds: debug builds (`cargo run`, `cargo test`, `target/debug/notema`) use `~/Library/Application Support/de.paviro.notema.dev` (config and `journals/`), keychain service `de.paviro.notema.dev`, and the `.dev` location-helper directory, and refuse the installed config directory and `~/Journals`. Run the fork with `cargo run --`.
